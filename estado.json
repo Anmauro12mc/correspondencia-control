@@ -1,7 +1,7 @@
 {
-  "activo": true,
+  "activo": false,
   "mensaje": "La plataforma está en mantenimiento. Vuelve a intentarlo más tarde.",
-  "administrador": "",
+  "administrador": "Andres Mauricio Molina Contreras",
   "dominios_permitidos": [],
   "usuarios_permitidos": [],
   "usuarios_bloqueados": []
