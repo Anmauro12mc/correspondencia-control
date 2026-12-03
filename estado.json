@@ -1,6 +1,6 @@
 {
-  "activo": false,
-  "mensaje": "Prueba de apagado: la plataforma vuelve en unos minutos.",
+  "activo": true,
+  "mensaje": "La plataforma está en mantenimiento. Vuelve a intentarlo más tarde.",
   "administrador": "",
   "dominios_permitidos": [],
   "usuarios_permitidos": [],
