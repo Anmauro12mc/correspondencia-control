@@ -2,6 +2,9 @@
   "activo": true,
   "mensaje": "La plataforma está en mantenimiento. Vuelve a intentarlo más tarde.",
   "administrador": "Andres Mauricio Molina Contreras",
+  "administradores": [
+    "amolina@bakertilly.co"
+  ],
   "dominios_permitidos": [],
   "usuarios_permitidos": [],
   "usuarios_bloqueados": []
