@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="5"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="6"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -202,6 +202,7 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
         <h3 style="margin-top:22px">Correo para este cliente</h3>
         <label for="csubj">Asunto</label><input id="csubj" class="mi">
         <label for="cbody">Cuerpo</label><textarea id="cbody" class="mi"></textarea>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:400;cursor:pointer"><input type="checkbox" id="cfirma" style="width:20px;height:20px;min-height:0;margin:0"> Agregar mi firma de Outlook al final del correo</label>
         <label for="ccc">Con copia (CC), separados por coma</label><input id="ccc" class="mi" placeholder="revisor@firma.co, otro@firma.co">
         <label for="cfile">Nombre del PDF</label>
         <div class="row" style="flex-wrap:nowrap"><input id="cfile" class="mi"><select id="cfsel" aria-label="Insertar columna en el nombre del archivo" style="width:auto;max-width:48%"></select></div>
@@ -625,9 +626,11 @@ async function renderPrev(){$$('.pidx').forEach(x=>x.textContent=S.rows.length?`
     const sc=Math.min(1,el.clientWidth/840);z.style.transform=`scale(${sc})`;el.style.height=Math.ceil(z.scrollHeight*sc)+'px'}
   catch(e){if(t===tok){el.style.height='';el.innerHTML=`<div class="loading">${esc('No se pudo armar la carta: '+docxErr(e))}</div>`}}}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(step>=3)renderPrev()},250)});
+try{$('#cfirma').checked=(localStorage.getItem('corr-firma')??'1')==='1'}catch(e){$('#cfirma').checked=true}
+$('#cfirma').onchange=()=>{try{localStorage.setItem('corr-firma',$('#cfirma').checked?'1':'0')}catch(e){};if(typeof renderMail==='function'&&S.rows.length)renderMail()};
 function renderMail(){const r=S.rows[S.i],i=S.i,cc=fillT($('#ccc').value,r,i);
   $('#mh').innerHTML=`<span><b>De:</b> ${esc(S.user?.email)}</span><span><b>Para:</b> ${esc(r?.[S.ec]||'(sin correo)')}</span>${cc?`<span><b>CC:</b> ${esc(cc)}</span>`:''}<span><b>Asunto:</b> ${esc(fillT($('#csubj').value,r,i))}</span>`;
-  $('#mb').textContent=fillT($('#cbody').value,r,i);$('#ma').textContent=S.rows.length?fname(i):''}
+  $('#mb').textContent=fillT($('#cbody').value,r,i)+($('#cfirma').checked?'\n\n— Tu firma de Outlook (con logo e imágenes) —':'');$('#ma').textContent=S.rows.length?fname(i):''}
 $('#bdocx3').onclick=async()=>{try{await save(fname(S.i,'docx'),await docxBlob(S.i))}catch(e){toast(docxErr(e))}};
 $('#bpdf3').onclick=async()=>{const b=$('#bpdf3');b.disabled=true;b.textContent='Generando…';try{const p=await makePdf(S.i);await save(fname(S.i),p)}catch(e){toast('Error al generar: '+docxErr(e))}b.disabled=false;b.textContent='Descargar PDF de este registro'};
 
@@ -652,7 +655,7 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
   lock(true);let ok=0,stop='';const lote=Date.now().toString(36),cli=S.clients.find(c=>c.id===S.cid);
   for(let k=0;k<l.length;k++){const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
     let b,msg='',good=false;
-    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),
+    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),firma:$('#cfirma').checked,
         archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado';msg=good?'Enviado':(j.detalle||'Error')}
     catch(e){msg=e.data?.detalle||e.message;if(e.status===423||e.status===403||e.status===409){stop=e.message}}
     S.st.set(i,good?'sent':'err');good&&ok++;
