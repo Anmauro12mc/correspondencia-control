@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="4"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="5"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -392,8 +392,8 @@ const DOCX={
   return ss}
 };
 async function toPdf(sections){const {jsPDF}=window.jspdf;let pdf;await document.fonts.ready;
-  const add=(c,wpt,hpt)=>{if(!pdf)pdf=new jsPDF({unit:'pt',format:[wpt,hpt],orientation:wpt>hpt?'l':'p'});else pdf.addPage([wpt,hpt],wpt>hpt?'l':'p');pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,wpt,hpt)};
-  for(const s of sections){const r=s.getBoundingClientRect(),c=await html2canvas(s,{scale:2,backgroundColor:'#ffffff',logging:false});
+  const add=(c,wpt,hpt)=>{if(!pdf)pdf=new jsPDF({unit:'pt',format:[wpt,hpt],orientation:wpt>hpt?'l':'p'});else pdf.addPage([wpt,hpt],wpt>hpt?'l':'p');pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,wpt,hpt,undefined,'NONE')};
+  for(const s of sections){const r=s.getBoundingClientRect(),c=await html2canvas(s,{scale:3,backgroundColor:'#ffffff',logging:false});
     const pw=r.width,ph=parseFloat(getComputedStyle(s).minHeight)||pw*11/8.5;
     if(r.height<=ph*1.02){add(c,pw*.75,ph*.75);continue}
     const k=c.width/pw,sh=Math.round(ph*k);for(let y=0;y<c.height;y+=sh){const p=document.createElement('canvas');p.width=c.width;p.height=sh;const g=p.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,p.width,p.height);g.drawImage(c,0,-y);add(p,pw*.75,ph*.75)}}
@@ -417,7 +417,12 @@ async function renderRecord(i,el){
 async function docxBlob(i){if(S.mode!=='word'||!S.buf)throw new Error('Solo disponible con plantilla Word.');return DOCX.fill(S.buf,dataFor(i)).generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 let wq=Promise.resolve();
 function makePdf(i){if(S.pdf.has(i))return Promise.resolve(S.pdf.get(i));
-  const job=wq.then(async()=>{if(S.pdf.has(i))return S.pdf.get(i);const ss=await renderRecord(i,$('#work'));const b=await toPdf(ss);$('#work').innerHTML='';
+  const job=wq.then(async()=>{if(S.pdf.has(i))return S.pdf.get(i);let b=null;
+    /* Con plantilla Word: el PDF lo hace Word en este PC (texto nítido, idéntico al documento) */
+    if(S.mode==='word'&&S.buf&&S.est?.word&&!S.noWord){try{const r=await fetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Sesion':TOK},body:await docxBlob(i)});
+        if(r.ok)b=await r.blob();else{const j=await r.json().catch(()=>({}));throw new Error(j.error||'Error '+r.status)}}
+      catch(e){S.noWord=true;console.warn(e);toast('Word no pudo crear el PDF; se usa el método alterno. '+e.message)}}
+    if(!b){const ss=await renderRecord(i,$('#work'));b=await toPdf(ss);$('#work').innerHTML=''}
     S.pdf.set(i,b);if(!S.st.has(i))S.st.set(i,'pdf');return b});wq=job.catch(()=>{});return job}
 
 /* ======== arranque: estado, usuario y carpeta ======== */
