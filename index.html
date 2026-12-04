@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="9"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="10"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -128,9 +128,9 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
 #s5 th,#s5 td{max-width:180px;padding:8px}#s5 td:first-child{max-width:none}
 .st.prev{background:light-dark(#fff4d6,#3a2f12);color:light-dark(#6b4e00,#ffd77a)}
 #cfmt{white-space:pre-line}
-.firmaed{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:96px;background:#fff;color:#222;font:11pt Calibri,Arial,sans-serif;line-height:1.35;outline:none}
-.firmaed:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(0,186,179,.18)}.firmaed img{max-width:320px;height:auto}.firmaed p{margin:0}
-.mail .fm{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;font:11pt Calibri,Arial,sans-serif;color:#222;background:#fff}.mail .fm img{max-width:320px;height:auto}
+.cuerpoed{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:190px;max-height:520px;overflow:auto;background:#fff;color:#222;font:11pt Calibri,Arial,sans-serif;line-height:1.4;outline:none;white-space:normal}
+.cuerpoed:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(0,186,179,.18)}.cuerpoed img,#mb img{max-width:100%;height:auto}.cuerpoed p,#mb p{margin:0}
+#mb{white-space:normal;font:11pt Calibri,Arial,sans-serif;color:#222;background:#fff}
 .gate .form .note{margin-top:14px}
 .gate form{display:flex;flex-direction:column;gap:4px}.gate form label{margin-top:10px}.gate form button{margin-top:14px}
 .acard{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
@@ -204,14 +204,10 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
         <p class="small mute" style="margin:0">Automáticos si no vienen en el Excel: <b>{{Fecha}}</b> (hoy), <b>{{Consecutivo}}</b> (1, 2, 3…), <b>{{Remitente}}</b> (tu nombre).</p>
         <h3 style="margin-top:22px">Correo para este cliente</h3>
         <label for="csubj">Asunto</label><input id="csubj" class="mi">
-        <label for="cbody">Cuerpo</label><textarea id="cbody" class="mi"></textarea>
-        <div class="row sp" style="margin-top:14px"><label for="cfirmatipo" style="margin:0">Firma del correo</label>
-          <select id="cfirmatipo" class="mi" style="width:auto;min-height:38px"><option value="propia">La que escribo aquí</option><option value="outlook">La de mi Outlook</option><option value="ninguna">Sin firma</option></select></div>
-        <div id="cfirmaw" style="margin-top:8px">
-          <div class="tool" id="ftool" style="margin-bottom:6px"><button type="button" data-f="bold" title="Negrita"><b>N</b></button><button type="button" data-f="italic" title="Cursiva"><i>K</i></button><button type="button" data-f="underline" title="Subrayado"><u>S</u></button><button type="button" data-f="img" title="Insertar logo o imagen">🖼 Logo / imagen</button><button type="button" data-f="limpiar" title="Quitar formato">Quitar formato</button><input type="file" id="ffile" accept="image/png,image/jpeg,image/gif" hidden></div>
-          <div id="cfirmaed" class="firmaed" contenteditable="true" aria-label="Firma del correo"></div>
-          <p class="small mute" style="margin:6px 0 0">Va al final de cada correo de este cliente. Puedes usar campos como <b>{{Remitente}}</b>. El logo viaja incrustado en el correo.</p>
-        </div>
+        <label for="cbody">Cuerpo</label>
+        <div class="tool" id="btool" style="margin-bottom:6px"><button type="button" data-f="bold" title="Negrita"><b>N</b></button><button type="button" data-f="italic" title="Cursiva"><i>K</i></button><button type="button" data-f="underline" title="Subrayado"><u>S</u></button><button type="button" data-f="img" title="Insertar imagen o logo">🖼 Imagen / logo</button><button type="button" data-f="removeFormat" title="Quitar formato">Quitar formato</button><input type="file" id="bfile" accept="image/png,image/jpeg,image/gif" hidden></div>
+        <div id="cbody" class="mi cuerpoed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Cuerpo del correo"></div>
+        <p class="small mute" style="margin:6px 0 0">Escribe aquí el mensaje y tu firma. Puedes <b>pegar (Ctrl+V) o cargar imágenes</b> como el logo: viajan incrustadas en el correo.</p>
         <label for="ccc">Con copia (CC), separados por coma</label><input id="ccc" class="mi" placeholder="revisor@firma.co, otro@firma.co">
         <label for="cfile">Nombre del PDF</label>
         <div class="row" style="flex-wrap:nowrap"><input id="cfile" class="mi"><select id="cfsel" aria-label="Insertar columna en el nombre del archivo" style="width:auto;max-width:48%"></select></div>
@@ -563,7 +559,7 @@ function dropzone(z,inp,fn){z.onclick=()=>inp.click();z.onkeydown=e=>{if(e.key==
 const DEF={asunto:'Solicitud de confirmación – {{Consecutivo}}',cuerpo:'Respetado(a) {{Contacto}}:\n\nAdjunto encontrará la comunicación {{Consecutivo}}. Agradecemos su atención y quedamos atentos a cualquier inquietud.\n\nCordialmente,\n{{Remitente}}',cc:'',archivo:'{{Consecutivo}}. Carta - {{Proveedor}}'};
 function invalidate(){S.pdf.clear();for(const[k,v]of S.st)if(v==='pdf')S.st.delete(k)}
 function loadForm(c){S.cid=c?.id||null;S.mode=c?.modo||'word';$('#cname').value=c?.nombre||'';$('#csubj').value=c?.asunto??DEF.asunto;$('#cbody').value=c?.cuerpo??DEF.cuerpo;
-  $('#cfirmatipo').value=c?.firma_tipo||(c?.firma_html?'propia':'ninguna');$('#cfirmaed').innerHTML=c?.firma_html||'<p>Cordialmente,</p><p><br></p><p><b>{{Remitente}}</b><br>Baker Tilly Colombia</p>';$('#cfirmaw').hidden=$('#cfirmatipo').value!=='propia';
+  if(c?.firma_tipo==='propia'&&c?.firma_html)$('#cbody').value=aHtml(c?.cuerpo??'')+'<br>'+c.firma_html;  /* firma de la versión anterior: pasa al cuerpo */
   $('#ccc').value=c?.cc??DEF.cc;$('#cfile').value=c?.archivo??DEF.archivo;$('#ed').innerHTML=c?.html||'<p>{{Ciudad}}, {{Fecha}}</p><p>Señor(a)<br><strong>{{Nombre}}</strong></p><p>Escribe aquí tu carta…</p><p>Cordialmente,<br>{{Remitente}}</p>';
   S.buf=null;S.bufName=c?.plantilla||'';S.bufDirty=false;S.v=c?.v||0;$('#ctitle').textContent=c?c.nombre:'Nuevo cliente';$('#cdel').hidden=!c;
   $('#cmeta').textContent=c?.actualizado?'Guardado '+new Date(c.actualizado).toLocaleDateString('es-CO')+(c.por?' por '+c.por:''):'';
@@ -596,13 +592,14 @@ let ft;$('#ed').addEventListener('input',()=>{invalidate();clearTimeout(ft);ft=s
 $$('.mi').forEach(x=>{x.addEventListener('focus',()=>lastIn=x);x.addEventListener('input',()=>{if(step>=3)renderMail()})});
 $('#tf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const t='{{'+b.dataset.f+'}}',x=lastIn;
   if(x===$('#ed')){if(S.mode!=='editor')return;x.focus();const s=getSelection();if(rng){s.removeAllRanges();s.addRange(rng)}document.execCommand('insertText',false,t);invalidate();refreshFields();return}
+  if(x===$('#cbody'))return enCuerpo(esc(t));
   const p=x.selectionStart??x.value.length;x.setRangeText(t,p,x.selectionEnd??p,'end');x.focus()};
 $('#csave').onclick=async()=>{const nombre=$('#cname').value.trim();if(!nombre)return toast('Escribe el nombre del cliente.');
   {const cc=$('#ccc').value.replace(/\{\{[^{}]+\}\}/g,'x@x.co');if(cc.trim()&&!cc.split(/[;,]/).every(x=>!x.trim()||EM.test(x.trim()))){$('#ccc').focus();return toast('«Con copia (CC)» solo admite correos separados por coma. Si escribiste ahí el asunto, muévelo al campo «Asunto».')}}
   if(S.mode==='word'&&!S.buf)return toast('Sube la plantilla Word del cliente.');
   const id=S.cid||(norm(nombre).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'cliente')+'-'+Date.now().toString(36);
   const old=S.clients.find(c=>c.id===id);
-  const meta={nombre,modo:S.mode,asunto:$('#csubj').value,cuerpo:$('#cbody').value,firma_tipo:$('#cfirmatipo').value,firma_html:firmaLimpia(),cc:$('#ccc').value,archivo:$('#cfile').value,html:S.mode==='editor'?$('#ed').innerHTML:'',
+  const meta={nombre,modo:S.mode,asunto:$('#csubj').value,cuerpo:$('#cbody').value,firma_tipo:'ninguna',firma_html:'',cc:$('#ccc').value,archivo:$('#cfile').value,html:S.mode==='editor'?$('#ed').innerHTML:'',
     plantilla:S.mode==='word'?S.bufName:'',campos:S.fields,v:Date.now()};
   if(S.mode==='word'&&(S.bufDirty||!old?.tiene_plantilla))meta.docx_b64=toB64(S.buf);
   S.saving=true;$('#csave').disabled=true;$('#csave').textContent='Guardando…';
@@ -644,22 +641,25 @@ async function renderPrev(){$$('.pidx').forEach(x=>x.textContent=S.rows.length?`
     const sc=Math.min(1,el.clientWidth/840);z.style.transform=`scale(${sc})`;el.style.height=Math.ceil(z.scrollHeight*sc)+'px'}
   catch(e){if(t===tok){el.style.height='';el.innerHTML=`<div class="loading">${esc('No se pudo armar la carta: '+docxErr(e))}</div>`}}}
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(step>=3)renderPrev()},250)});
-/* ---- firma propia del cliente ---- */
-function firmaLimpia(){const d=document.createElement('div');d.innerHTML=$('#cfirmaed').innerHTML;
-  d.querySelectorAll('script,style,meta,link,iframe,object').forEach(x=>x.remove());
-  d.querySelectorAll('*').forEach(x=>{for(const at of [...x.attributes]){if(/^on/i.test(at.name)||(at.name==='src'&&!/^data:image\//.test(at.value)&&x.tagName==='IMG'))x.removeAttribute(at.name)}});
+/* ---- cuerpo del correo con formato e imágenes ---- */
+const aHtml=t=>/<\/?(p|br|div|b|i|u|strong|em|img|span|table|a)\b/i.test(String(t||''))?String(t):esc(String(t||'')).replace(/\r?\n/g,'<br>');
+function htmlLimpio(el){const d=document.createElement('div');d.innerHTML=el.innerHTML;
+  d.querySelectorAll('script,style,meta,link,iframe,object,embed,xml,o\\:p').forEach(x=>x.remove());
+  d.querySelectorAll('*').forEach(x=>{for(const at of [...x.attributes]){if(/^on/i.test(at.name)||(x.tagName==='IMG'&&at.name==='src'&&!/^data:image\//.test(at.value))||(at.name==='href'&&/^\s*javascript:/i.test(at.value)))x.removeAttribute(at.name)}});
+  d.querySelectorAll('img:not([src])').forEach(x=>x.remove());
   return d.innerHTML.trim()}
-$('#cfirmatipo').onchange=()=>{$('#cfirmaw').hidden=$('#cfirmatipo').value!=='propia';if(S.rows.length)renderMail()};
-$('#ftool').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;$('#cfirmaed').focus();
-  if(f==='img')return $('#ffile').click();if(f==='limpiar')return document.execCommand('removeFormat');document.execCommand(f)};
-const imgAchicar=file=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/im.width,200/im.height);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-  const g=c.getContext('2d');g.fillStyle='#fff';if(!/png|gif/.test(file.type))g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(/png|gif/.test(file.type)?'image/png':'image/jpeg',.9))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)});
-$('#ffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const u=await imgAchicar(f);$('#cfirmaed').focus();document.execCommand('insertHTML',false,`<img src="${u}" alt="logo">`)}catch(x){toast('No se pudo cargar la imagen.')}};
-$('#cfirmaed').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();const u=await imgAchicar(it.getAsFile());document.execCommand('insertHTML',false,`<img src="${u}" alt="logo">`)});
+Object.defineProperty($('#cbody'),'value',{get(){return htmlLimpio(this)},set(v){this.innerHTML=aHtml(v)}});
+let bRng=null;document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&$('#cbody').contains(s.anchorNode))bRng=s.getRangeAt(0).cloneRange()});
+const enCuerpo=html=>{const c=$('#cbody');c.focus();const s=getSelection();if(bRng&&c.contains(bRng.startContainer)){s.removeAllRanges();s.addRange(bRng)}document.execCommand('insertHTML',false,html);if(step>=3)renderMail()};
+$('#btool').onmousedown=e=>{const b=e.target.closest('[data-f]');if(!b)return;e.preventDefault();const f=b.dataset.f;
+  if(f==='img')return $('#bfile').click();$('#cbody').focus();if(bRng){const s=getSelection();s.removeAllRanges();s.addRange(bRng)}document.execCommand(f);if(step>=3)renderMail()};
+const imgAchicar=file=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,500/im.width,300/im.height);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  const g=c.getContext('2d');const png=/png|gif/.test(file.type);if(!png){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(png?'image/png':'image/jpeg',.9))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)});
+$('#bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{enCuerpo(`<img src="${await imgAchicar(f)}" alt="imagen">`)}catch(x){toast('No se pudo cargar la imagen.')}};
+$('#cbody').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();try{enCuerpo(`<img src="${await imgAchicar(it.getAsFile())}" alt="imagen">`)}catch(x){toast('No se pudo pegar la imagen.')}});
 function renderMail(){const r=S.rows[S.i],i=S.i,cc=fillT($('#ccc').value,r,i);
   $('#mh').innerHTML=`<span><b>De:</b> ${esc(S.user?.email)}</span><span><b>Para:</b> ${esc(r?.[S.ec]||'(sin correo)')}</span>${cc?`<span><b>CC:</b> ${esc(cc)}</span>`:''}<span><b>Asunto:</b> ${esc(fillT($('#csubj').value,r,i))}</span>`;
-  $('#mb').textContent=fillT($('#cbody').value,r,i);const ft=$('#cfirmatipo').value;
-  $('#mb').insertAdjacentHTML('beforeend',ft==='propia'?`<div class="fm">${fillH(firmaLimpia(),r,i)}</div>`:ft==='outlook'?'<div class="fm mute">— Tu firma de Outlook —</div>':'');$('#ma').textContent=S.rows.length?fname(i):''}
+  $('#mb').innerHTML=fillH($('#cbody').value,r,i);$('#ma').textContent=S.rows.length?fname(i):''}
 $('#bdocx3').onclick=async()=>{try{await save(fname(S.i,'docx'),await docxBlob(S.i))}catch(e){toast(docxErr(e))}};
 $('#bpdf3').onclick=async()=>{const b=$('#bpdf3');b.disabled=true;b.textContent='Generando…';try{const p=await makePdf(S.i);await save(fname(S.i),p)}catch(e){toast('Error al generar: '+docxErr(e))}b.disabled=false;b.textContent='Descargar PDF de este registro'};
 
@@ -709,7 +709,7 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
   const esp=+$('#cesp').value||0;let hechos=0;
   for(let k=0;k<l.length;k++){if(S.cancel){stop='cancel';break}hechos++;const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
     let b,msg='',good=false;
-    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),firma:$('#cfirmatipo').value!=='ninguna',firma_tipo:$('#cfirmatipo').value,firma_html:$('#cfirmatipo').value==='propia'?fillH(firmaLimpia(),r,i):'',espera:esp,
+    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillH($('#cbody').value,r,i),cuerpo_html:true,firma:false,firma_tipo:'ninguna',espera:esp,
         archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado'||j.estado==='programado';msg=(j.estado==='programado'?`Sale a las ${hhmm(j.sale)}`:good?'Enviado':(j.detalle||'Error'))+(good&&j.firma&&j.firma_usada==='ninguna'?' · sin firma':'');var ent=j}
     catch(e){msg=e.data?.detalle||e.message;if(e.status===423||e.status===403||e.status===409){stop=e.message}}
     S.st.set(i,good?'sent':'err');good&&ok++;
