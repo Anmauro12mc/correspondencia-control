@@ -6,7 +6,10 @@
     "mao1112@hotmail.com",
     "mauriciomolina.contador@gmail.com"
   ],
-  "dominios_permitidos": [],
+  "dominios_permitidos": [
+    "bakertilly.co"
+  ],
   "usuarios_permitidos": [],
-  "usuarios_bloqueados": []
+  "usuarios_bloqueados": [],
+  "admin_claves": {}
 }
