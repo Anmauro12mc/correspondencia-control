@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="7"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -255,7 +255,13 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
       <div class="paperbox"><div class="row sp" style="margin-bottom:10px"><b>Registro <span class="pidx"></span></b><div class="row"><button class="pp ghost" data-d="-1" aria-label="Anterior">←</button><button class="pp ghost" data-d="1" aria-label="Siguiente">→</button></div></div><div class="pv" id="pv4"></div></div>
     </div>
     <div style="margin-top:28px"><div class="row sp"><h3 style="margin:0">Registro de envíos</h3><button class="ghost" id="blog">Exportar registro (.csv)</button></div>
-      <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Hora</th><th>Para</th><th>Asunto</th><th>Adjunto</th><th>Estado</th><th></th></tr></thead><tbody id="log"></tbody></table></div></div>
+      <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Hora</th><th>Para</th><th>Asunto</th><th>Adjunto</th><th>Estado</th><th></th></tr></thead><tbody id="log"></tbody></table></div>
+    <div id="bandw" hidden style="margin-top:18px">
+      <div class="row sp"><h3 style="margin:0">Esperando en tu Bandeja de salida de Outlook <span class="mute" id="bandn"></span></h3>
+        <div class="row" style="gap:8px"><button class="ghost" id="bandr" style="min-height:36px;font-size:14px">↻ Actualizar</button><button class="ghost" id="banda" style="min-height:36px;font-size:14px">Enviar todos ya</button><button class="danger" id="bandx" style="min-height:36px;font-size:14px">Recuperar todos</button></div></div>
+      <p class="small mute" style="margin:4px 0 8px">Estos correos aún no han salido. Mantén Outlook abierto para que salgan a su hora.</p>
+      <div class="tbl"><table class="stack"><thead><tr><th>Sale</th><th>Para</th><th>Asunto</th><th></th></tr></thead><tbody id="bandb"></tbody></table></div>
+    </div></div>
     <div class="row" style="margin-top:20px"><button data-go="3">← Revisar</button></div>
   </section>
 
@@ -537,7 +543,7 @@ let step=1;
 function go(n){if(n===6&&!S.user?.admin)n=1;if(n<6&&document.body.classList.contains('adminonly'))n=6;if(n>=3&&n<=4&&!S.rows.length){toast('Primero carga el Excel de destinatarios.');n=2}
   if(n>=2&&n<=4&&S.mode==='word'&&!S.buf){toast('Elige un cliente o sube su plantilla Word.');n=1}
   step=n;$$('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));for(let k=1;k<=6;k++)$('#s'+k).hidden=k!==n;
-  if(n===2)renderData();if(n===3||n===4)renderPrev();if(n===4){renderList();renderLog();loadSent()}if(n===5)loadHist();if(n===6)loadAdmin();scrollTo({top:0})}
+  if(n===2)renderData();if(n===3||n===4)renderPrev();if(n===4){renderList();renderLog();loadSent()}if(n===5)loadHist();if(n===4)loadBandeja();if(n===6)loadAdmin();scrollTo({top:0})}
 $$('.steps button').forEach(b=>b.onclick=()=>go(+b.dataset.s));$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
 $$('.pp').forEach(b=>b.onclick=()=>{if(!S.rows.length)return;S.i=(S.i+ +b.dataset.d+S.rows.length)%S.rows.length;renderPrev();markCur()});
 function dropzone(z,inp,fn){z.onclick=()=>inp.click();z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
@@ -643,6 +649,22 @@ $('#bstop').onclick=()=>{S.cancel=true;$('#bstop').disabled=true;$('#bstop').tex
 try{$('#cesp').value=localStorage.getItem('corr-espera')??'2'}catch(e){$('#cesp').value='2'}
 $('#cesp').onchange=()=>{try{localStorage.setItem('corr-espera',$('#cesp').value)}catch(e){}};
 const hhmm=v=>new Date(v).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+let BAND=[];
+async function loadBandeja(){if(S.est?.metodo!=='outlook'){$('#bandw').hidden=true;return}
+  try{BAND=await api('/api/bandeja')}catch(e){BAND=[]}
+  $('#bandw').hidden=!BAND.length;$('#bandn').textContent=BAND.length?`(${BAND.length})`:'';
+  const fh=v=>{if(!v)return 'En cola';const d=new Date(v);return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' ')+hhmm(v)};
+  $('#bandb').innerHTML=BAND.map((b,k)=>`<tr><td>${fh(b.sale)}</td><td>${esc(b.para)}</td><td>${esc(b.asunto)}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost" data-be="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Enviar ya</button><button class="danger" data-bx="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button></div></td></tr>`).join('');
+  $$('#bandb [data-be]').forEach(b=>b.onclick=()=>bandAccion([BAND[+b.dataset.be]],'enviar'));
+  $$('#bandb [data-bx]').forEach(b=>b.onclick=()=>bandAccion([BAND[+b.dataset.bx]],'eliminar'))}
+async function bandAccion(l,acc){if(!l.length)return;
+  if(acc==='eliminar'&&!await ask(l.length>1?`¿Recuperar ${l.length} correos?`:'¿Recuperar este correo?','Se sacan de la Bandeja de salida de Outlook y no le llegarán a nadie.','','Recuperar'))return;
+  if(acc==='enviar'&&l.length>1&&!await ask(`¿Enviar ya ${l.length} correos?`,'Salen ahora mismo, sin esperar su hora programada.','','Enviar ya'))return;
+  try{const r=await api('/api/bandeja',{method:'POST',body:JSON.stringify({accion:acc,entries:l.map(b=>b.entry),ids:l.map(b=>b.id).filter(Boolean)})});
+    toast(acc==='enviar'?`${r.hechos} correo(s) enviados.`:`${r.hechos} correo(s) recuperados.`);
+    for(const b of l)if(b.id&&acc==='eliminar')S.log.forEach(x=>{if(x.e?.id===b.id){x.e.estado='recuperado';x.ok=false}});renderLog();loadSent()}catch(e){toast(e.message)}
+  loadBandeja()}
+$('#bandr').onclick=loadBandeja;$('#banda').onclick=()=>bandAccion(BAND,'enviar');$('#bandx').onclick=()=>bandAccion(BAND,'eliminar');
 const puedeRecuperar=e=>e.estado==='programado'&&new Date(e.sale)>new Date()&&String(e.usuario).toLowerCase()===String(S.user?.email).toLowerCase();
 async function recuperar(id){if(!await ask('¿Recuperar este correo?','Se saca de tu Bandeja de salida de Outlook antes de que salga. No le llegará al destinatario.','','Recuperar'))return false;
   try{await api('/api/recuperar',{method:'POST',body:JSON.stringify({id})});toast('Correo recuperado: no se enviará.');return true}catch(e){toast(e.message);return false}}
@@ -667,13 +689,13 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
   for(let k=0;k<l.length;k++){if(S.cancel){stop='cancel';break}hechos++;const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
     let b,msg='',good=false;
     try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),firma:$('#cfirma').checked,espera:esp,
-        archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado'||j.estado==='programado';msg=j.estado==='programado'?`Sale a las ${hhmm(j.sale)}`:good?'Enviado':(j.detalle||'Error');var ent=j}
+        archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado'||j.estado==='programado';msg=(j.estado==='programado'?`Sale a las ${hhmm(j.sale)}`:good?'Enviado':(j.detalle||'Error'))+(good&&j.firma&&j.firma_usada==='ninguna'?' · sin firma':'');var ent=j}
     catch(e){msg=e.data?.detalle||e.message;if(e.status===423||e.status===403||e.status===409){stop=e.message}}
     S.st.set(i,good?'sent':'err');good&&ok++;
     S.log.unshift({t:new Date().toLocaleTimeString('es-CO'),to,s:fillT($('#csubj').value,r,i),a:fname(i)+(b?` (${Math.max(1,Math.round(b.size/1024))} KB)`:''),ok:good,m:msg,e:good?ent:null});ent=null;renderList();renderLog();
     if(stop)break;await sleep(400)}
   lock(false);const fin=esp?` Puedes recuperarlos durante ${esp} min desde el registro de abajo.`:'';
-  $('#prog').textContent=stop==='cancel'?`Envío detenido por ti: ${ok} enviado(s) de ${l.length}; los demás no se enviaron.${ok?fin:''}`:stop?`Envío detenido: ${stop}`:`✓ ${ok} enviado(s), ${hechos-ok} con error.${ok?fin:''}`;loadSent();if(stop&&stop!=='cancel')boot(true)};
+  $('#prog').textContent=stop==='cancel'?`Envío detenido por ti: ${ok} enviado(s) de ${l.length}; los demás no se enviaron.${ok?fin:''}`:stop?`Envío detenido: ${stop}`:`✓ ${ok} enviado(s), ${hechos-ok} con error.${ok?fin:''}`;loadSent();loadBandeja();if(stop&&stop!=='cancel')boot(true)};
 $('#blog').onclick=()=>{if(!S.log.length)return toast('Aún no hay envíos.');const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   save('registro_envios.csv','﻿'+['Hora,Para,Asunto,Adjunto,Estado',...S.log.map(x=>[x.t,x.to,x.s,x.a,x.m].map(q).join(','))].join('\n'))};
 $('#all').onchange=e=>{S.sel=e.target.checked?new Set(S.rows.map((_,k)=>k)):new Set();renderList()};
