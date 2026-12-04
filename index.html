@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="6"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="7"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -246,14 +246,16 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
   <section id="s4" hidden>
     <h2>Generar PDFs y enviar</h2>
     <div class="kpis"><div><b id="k1">0</b><span>seleccionados</span></div><div><b id="k2">0</b><span>PDF generados</span></div><div><b id="k3">0</b><span>enviados</span></div><div><b id="k4">0</b><span>con error</span></div></div>
-    <div class="row"><button class="pri" id="bgen">Generar PDFs</button><button class="pri" id="bsend">Enviar correos</button><button id="bzip">Descargar ZIP (PDF)</button><button class="ghost" id="bzipw">ZIP en Word</button></div>
+    <div class="row"><button class="pri" id="bgen">Generar PDFs</button><button class="pri" id="bsend">Enviar correos</button><button id="bzip">Descargar ZIP (PDF)</button><button class="ghost" id="bzipw">ZIP en Word</button><button class="danger" id="bstop" hidden>■ Detener</button></div>
+    <label class="row small" style="margin:10px 0 0;font-weight:500;gap:10px;flex-wrap:wrap">Tiempo para poder recuperar cada correo después de enviarlo:
+      <select id="cesp" style="width:auto;min-height:36px"><option value="0">Sin espera (sale de inmediato)</option><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option></select></label>
     <div class="bar" id="barw" hidden><i id="bar"></i></div><p class="small mute" id="prog"></p>
     <div class="two" style="margin-top:16px">
       <div><div class="row sp" style="margin-bottom:8px"><b>Destinatarios</b><label class="row small" style="margin:0;font-weight:500"><input type="checkbox" id="all" style="width:20px;min-height:0;height:20px"> Todos</label></div><div class="list" id="list"></div></div>
       <div class="paperbox"><div class="row sp" style="margin-bottom:10px"><b>Registro <span class="pidx"></span></b><div class="row"><button class="pp ghost" data-d="-1" aria-label="Anterior">←</button><button class="pp ghost" data-d="1" aria-label="Siguiente">→</button></div></div><div class="pv" id="pv4"></div></div>
     </div>
     <div style="margin-top:28px"><div class="row sp"><h3 style="margin:0">Registro de envíos</h3><button class="ghost" id="blog">Exportar registro (.csv)</button></div>
-      <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Hora</th><th>Para</th><th>Asunto</th><th>Adjunto</th><th>Estado</th></tr></thead><tbody id="log"></tbody></table></div></div>
+      <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Hora</th><th>Para</th><th>Asunto</th><th>Adjunto</th><th>Estado</th><th></th></tr></thead><tbody id="log"></tbody></table></div></div>
     <div class="row" style="margin-top:20px"><button data-go="3">← Revisar</button></div>
   </section>
 
@@ -263,12 +265,12 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
       <input id="hq" placeholder="Buscar destinatario, asunto o archivo…" aria-label="Buscar">
       <select id="hcli" aria-label="Cliente"><option value="">Todos los clientes</option></select>
       <select id="husr" aria-label="Usuario"><option value="">Todos los usuarios</option></select>
-      <select id="hest" aria-label="Estado"><option value="">Todos los estados</option><option value="enviado">Enviados</option><option value="error">Con error</option></select>
+      <select id="hest" aria-label="Estado"><option value="">Todos los estados</option><option value="enviado">Enviados</option><option value="programado">Por salir (se pueden recuperar)</option><option value="recuperado">Recuperados</option><option value="error">Con error</option></select>
       <label class="small" style="margin:0">Desde<input type="date" id="hdesde"></label>
       <label class="small" style="margin:0">Hasta<input type="date" id="hhasta"></label>
     </div>
     <div class="kpis" id="hk"></div>
-    <div class="tbl" style="max-height:620px"><table class="stack"><thead><tr><th>Fecha</th><th>Enviado por</th><th>Cliente</th><th>Para</th><th>Asunto</th><th>Archivo</th><th>Estado</th></tr></thead><tbody id="hbody"></tbody></table></div>
+    <div class="tbl" style="max-height:620px"><table class="stack"><thead><tr><th>Fecha</th><th>Enviado por</th><th>Cliente</th><th>Para</th><th>Asunto</th><th>Archivo</th><th>Estado</th><th></th></tr></thead><tbody id="hbody"></tbody></table></div>
   </section>
   <section id="s6" hidden>
     <div class="row sp"><h2 style="margin:0">Administración</h2><span class="small mute" id="aquien"></span></div>
@@ -343,7 +345,7 @@ async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Conte
   if(!r.ok){const er=new Error(j?.error||j?.detalle||('Error '+r.status));er.status=r.status;er.data=j;
     if(!path.startsWith('/api/admin/login')&&((r.status===401&&j?.sesion===false)||r.status===423)){if(r.status===401)setTok('');setTimeout(()=>{booted=false;boot(true)},0)}throw er}return j}
 const blobB64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=()=>rej(f.error);f.readAsDataURL(b)});
-function ask(h,t,n,yes){$('#cfmno').hidden=yes==='Entendido';return new Promise(res=>{$('#cfmh').textContent=h;$('#cfmt').textContent=t;$('#cfmn').textContent=n||'';$('#cfmn').hidden=!n;$('#cfmyes').textContent=yes;$('#cfm').hidden=false;$('#cfmyes').focus();
+function ask(h,t,n,yes){$('#cfmno').hidden=yes==='Entendido'||yes==='Cerrar';return new Promise(res=>{$('#cfmh').textContent=h;$('#cfmt').textContent=t;$('#cfmn').textContent=n||'';$('#cfmn').hidden=!n;$('#cfmyes').textContent=yes;$('#cfm').hidden=false;$('#cfmyes').focus();
   const done=v=>{$('#cfm').hidden=true;res(v)};$('#cfmyes').onclick=()=>done(true);$('#cfmno').onclick=()=>done(false)})}
 const toB64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
 const fromB64=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer};
@@ -636,13 +638,21 @@ $('#bpdf3').onclick=async()=>{const b=$('#bpdf3');b.disabled=true;b.textContent=
 
 /* ======== paso 4 ======== */
 const ids=()=>[...S.sel].sort((a,b)=>a-b);
-function lock(on){S.busy=on;['#bgen','#bsend','#bzip','#bzipw'].forEach(s=>$(s).disabled=on);$('#barw').hidden=!on}
+function lock(on){S.busy=on;if(on)S.cancel=false;['#bgen','#bsend','#bzip','#bzipw','#cesp'].forEach(s=>$(s).disabled=on);$('#barw').hidden=!on;$('#bstop').hidden=!on;$('#bstop').disabled=false;$('#bstop').textContent='■ Detener'}
+$('#bstop').onclick=()=>{S.cancel=true;$('#bstop').disabled=true;$('#bstop').textContent='Deteniendo…';$('#prog').textContent+=' — se detiene al terminar el correo en curso.'};
+try{$('#cesp').value=localStorage.getItem('corr-espera')??'2'}catch(e){$('#cesp').value='2'}
+$('#cesp').onchange=()=>{try{localStorage.setItem('corr-espera',$('#cesp').value)}catch(e){}};
+const hhmm=v=>new Date(v).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+const puedeRecuperar=e=>e.estado==='programado'&&new Date(e.sale)>new Date()&&String(e.usuario).toLowerCase()===String(S.user?.email).toLowerCase();
+async function recuperar(id){if(!await ask('¿Recuperar este correo?','Se saca de tu Bandeja de salida de Outlook antes de que salga. No le llegará al destinatario.','','Recuperar'))return false;
+  try{await api('/api/recuperar',{method:'POST',body:JSON.stringify({id})});toast('Correo recuperado: no se enviará.');return true}catch(e){toast(e.message);return false}}
+function verCorreo(e){ask(e.asunto||'(sin asunto)',[`De: ${e.usuario}`,`Para: ${e.para}`,e.cc?`CC: ${e.cc}`:'',`Fecha: ${new Date(e.fecha).toLocaleString('es-CO')}`,e.sale&&e.estado!=='recuperado'?`Salida programada: ${new Date(e.sale).toLocaleString('es-CO')}`:'',`Adjunto: ${e.archivo}`,'',e.cuerpo??'(El texto del correo no quedó guardado en envíos anteriores a esta versión.)',e.firma?'\n— con firma de Outlook —':''].filter(x=>x!=='').join('\n'),'','Cerrar')}
 const prog=(k,n,t)=>{$('#bar').style.width=(n?k/n*100:0)+'%';$('#prog').textContent=t};
 $('#bgen').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay registros seleccionados.');lock(true);let err=0;
-  for(let k=0;k<l.length;k++){prog(k,l.length,`Generando PDF ${k+1} de ${l.length}…`);try{await makePdf(l[k])}catch(e){err++;S.st.set(l[k],'err')}renderList()}
-  lock(false);$('#prog').textContent=`✓ ${l.length-err} PDF generados${err?`, ${err} con error`:''}.`};
+  for(let k=0;k<l.length;k++){if(S.cancel){$('#prog').textContent='';break}prog(k,l.length,`Generando PDF ${k+1} de ${l.length}…`);try{await makePdf(l[k])}catch(e){err++;S.st.set(l[k],'err')}renderList()}
+  const can=S.cancel;lock(false);$('#prog').textContent=can?'Generación detenida.':`✓ ${l.length-err} PDF generados${err?`, ${err} con error`:''}.`};
 async function zip(kind){const l=ids();if(!l.length)return toast('No hay registros seleccionados.');lock(true);const z=new JSZip(),seen=new Set(),ext=kind==='pdf'?'pdf':'docx';
-  try{for(let k=0;k<l.length;k++){prog(k,l.length,`Preparando ZIP ${k+1} de ${l.length}…`);let n=fname(l[k],ext);if(seen.has(n))n=n.replace(/\.(\w+)$/,`_${l[k]+1}.$1`);seen.add(n);
+  try{for(let k=0;k<l.length;k++){if(S.cancel){lock(false);$('#prog').textContent='ZIP cancelado.';return}prog(k,l.length,`Preparando ZIP ${k+1} de ${l.length}…`);let n=fname(l[k],ext);if(seen.has(n))n=n.replace(/\.(\w+)$/,`_${l[k]+1}.$1`);seen.add(n);
       z.file(n,kind==='pdf'?await makePdf(l[k]):await docxBlob(l[k]))}
     const b=await z.generateAsync({type:'blob'});lock(false);$('#prog').textContent='';renderList();await save(`correspondencia_${ext}.zip`,b)}catch(e){lock(false);toast('Error: '+docxErr(e))}}
 $('#bzip').onclick=()=>zip('pdf');$('#bzipw').onclick=()=>zip('docx');
@@ -653,15 +663,17 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
   const prev=l.filter(i=>sentBefore(i)).length,via={outlook:'tu Outlook',graph:'tu cuenta Microsoft 365',simulado:'modo prueba (no sale ningún correo)'}[S.est?.metodo]||'tu correo';
   if(!await ask('¿Enviar los correos?',`Se enviarán ${l.length} correo(s) desde ${S.user.email} por ${via}, cada uno con su carta en PDF${$('#ccc').value.trim()?' y con copia a '+fillT($('#ccc').value,S.rows[l[0]],l[0]):''}.`,prev?`Atención: ${prev} de ellos ya se habían enviado antes a ese mismo destinatario con ese mismo archivo.`:'','Enviar'))return;
   lock(true);let ok=0,stop='';const lote=Date.now().toString(36),cli=S.clients.find(c=>c.id===S.cid);
-  for(let k=0;k<l.length;k++){const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
+  const esp=+$('#cesp').value||0;let hechos=0;
+  for(let k=0;k<l.length;k++){if(S.cancel){stop='cancel';break}hechos++;const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
     let b,msg='',good=false;
-    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),firma:$('#cfirma').checked,
-        archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado';msg=good?'Enviado':(j.detalle||'Error')}
+    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillT($('#cbody').value,r,i),firma:$('#cfirma').checked,espera:esp,
+        archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado'||j.estado==='programado';msg=j.estado==='programado'?`Sale a las ${hhmm(j.sale)}`:good?'Enviado':(j.detalle||'Error');var ent=j}
     catch(e){msg=e.data?.detalle||e.message;if(e.status===423||e.status===403||e.status===409){stop=e.message}}
     S.st.set(i,good?'sent':'err');good&&ok++;
-    S.log.unshift({t:new Date().toLocaleTimeString('es-CO'),to,s:fillT($('#csubj').value,r,i),a:fname(i)+(b?` (${Math.max(1,Math.round(b.size/1024))} KB)`:''),ok:good,m:msg});renderList();renderLog();
+    S.log.unshift({t:new Date().toLocaleTimeString('es-CO'),to,s:fillT($('#csubj').value,r,i),a:fname(i)+(b?` (${Math.max(1,Math.round(b.size/1024))} KB)`:''),ok:good,m:msg,e:good?ent:null});ent=null;renderList();renderLog();
     if(stop)break;await sleep(400)}
-  lock(false);$('#prog').textContent=stop?`Envío detenido: ${stop}`:`✓ ${ok} enviado(s), ${l.length-ok} con error.`;loadSent();if(stop)boot(true)};
+  lock(false);const fin=esp?` Puedes recuperarlos durante ${esp} min desde el registro de abajo.`:'';
+  $('#prog').textContent=stop==='cancel'?`Envío detenido por ti: ${ok} enviado(s) de ${l.length}; los demás no se enviaron.${ok?fin:''}`:stop?`Envío detenido: ${stop}`:`✓ ${ok} enviado(s), ${hechos-ok} con error.${ok?fin:''}`;loadSent();if(stop&&stop!=='cancel')boot(true)};
 $('#blog').onclick=()=>{if(!S.log.length)return toast('Aún no hay envíos.');const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   save('registro_envios.csv','﻿'+['Hora,Para,Asunto,Adjunto,Estado',...S.log.map(x=>[x.t,x.to,x.s,x.a,x.m].map(q).join(','))].join('\n'))};
 $('#all').onchange=e=>{S.sel=e.target.checked?new Set(S.rows.map((_,k)=>k)):new Set();renderList()};
@@ -671,12 +683,17 @@ const LBL={pdf:'PDF listo',sent:'Enviado',err:'Error'};
 let SENT=new Map();const skey=(to,f)=>String(to||'').trim().toLowerCase()+'|'+String(f||'').toLowerCase();
 const sentBefore=i=>SENT.get(skey(S.rows[i]?.[S.ec],fname(i)));
 async function loadSent(){if(!S.cid)return;try{const d=new Date();d.setFullYear(d.getFullYear()-1);const h=await api('/api/historial?cliente_id='+encodeURIComponent(S.cid)+'&desde='+d.toISOString().slice(0,10));
-  SENT=new Map();for(const e of h)if(e.estado==='enviado'){const k=skey(e.para,e.archivo);if(!SENT.has(k))SENT.set(k,e)}renderList()}catch(e){}}
+  SENT=new Map();for(const e of h)if(e.estado==='enviado'||e.estado==='programado'){const k=skey(e.para,e.archivo);if(!SENT.has(k))SENT.set(k,e)}renderList()}catch(e){}}
 const markCur=()=>$$('#list .it').forEach(x=>x.classList.toggle('cur',+x.dataset.i===S.i));
 function renderList(){$('#all').checked=S.rows.length&&S.sel.size===S.rows.length;
   $('#list').innerHTML=S.rows.length?S.rows.map((r,i)=>{const st=S.st.get(i);return `<div class="it ${i===S.i?'cur':''}" data-i="${i}"><input type="checkbox" aria-label="Seleccionar" ${S.sel.has(i)?'checked':''}><div class="who"><b>${esc(fname(i))}</b><span>${esc(r[S.ec]||'(sin correo)')}</span></div>${(()=>{const pv=!st&&sentBefore(i);return pv?`<span class="st prev" title="${esc('Enviado por '+pv.usuario+' el '+new Date(pv.fecha).toLocaleString('es-CO'))}">Ya enviado ${esc(new Date(pv.fecha).toLocaleDateString('es-CO'))}</span>`:`<span class="st ${st||''}">${st?LBL[st]:'Pendiente'}</span>`})()}</div>`}).join(''):'<p class="mute" style="padding:14px;margin:0">Sin registros.</p>';renderKpi()}
 function renderKpi(){const v=[...S.st.values()];$('#k1').textContent=S.sel.size;$('#k2').textContent=S.pdf.size;$('#k3').textContent=v.filter(x=>x==='sent').length;$('#k4').textContent=v.filter(x=>x==='err').length}
-function renderLog(){$('#log').innerHTML=S.log.length?S.log.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.to)}</td><td>${esc(x.s)}</td><td>${esc(x.a)}</td><td><span class="st ${x.ok?'sent':'err'}">${esc(x.m)}</span></td></tr>`).join(''):'<tr><td colspan="5" class="mute">Aún no hay envíos.</td></tr>'}
+function renderLog(){$('#log').innerHTML=S.log.length?S.log.map((x,k)=>{const e=x.e,pr=e&&puedeRecuperar(e),m=e?.estado==='recuperado'?'Recuperado':e?.estado==='programado'&&!pr?'Enviado':x.m;
+    return `<tr><td>${esc(x.t)}</td><td>${esc(x.to)}</td><td>${esc(x.s)}</td><td>${esc(x.a)}</td><td><span class="st ${e?.estado==='recuperado'?'prev':x.ok?'sent':'err'}">${esc(m)}</span></td>
+    <td><div class="row" style="gap:6px;flex-wrap:nowrap">${e?`<button class="ghost" data-ver="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Ver</button>`:''}${pr?`<button class="danger" data-rec="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Aún no hay envíos.</td></tr>';
+  $$('#log [data-ver]').forEach(b=>b.onclick=()=>verCorreo(S.log[+b.dataset.ver].e));
+  $$('#log [data-rec]').forEach(b=>b.onclick=async()=>{const x=S.log[+b.dataset.rec];if(await recuperar(x.e.id)){x.e.estado='recuperado';x.ok=false;renderLog();loadSent()}})}
+setInterval(()=>{if(S.log.some(x=>x.e?.estado==='programado'))renderLog();if(step===5&&H.some(e=>e.estado==='programado'))renderHist()},15000);
 
 
 /* ======== editor de plantilla Word ======== */
@@ -831,18 +848,21 @@ $('#cfsel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;c
   x.setRangeText(t,a,b,'end');cfPos=[a+t.length,a+t.length];x.focus();cfEx()};
 /* ======== historial del equipo ======== */
 let H=[];
-async function loadHist(){$('#hbody').innerHTML='<tr><td colspan="7" class="mute">Cargando…</td></tr>';
+async function loadHist(){$('#hbody').innerHTML='<tr><td colspan="8" class="mute">Cargando…</td></tr>';
   if(!$('#hdesde').value){const d=new Date();d.setDate(d.getDate()-30);$('#hdesde').value=d.toISOString().slice(0,10)}
   try{H=await api('/api/historial?'+new URLSearchParams({desde:$('#hdesde').value,hasta:$('#hhasta').value}))}catch(e){H=[];$('#hbody').innerHTML=`<tr><td colspan="7">${esc('No se pudo cargar: '+e.message)}</td></tr>`;return}
   const opt=(sel,vals,all)=>{const cur=$(sel).value;$(sel).innerHTML=`<option value="">${all}</option>`+[...new Set(vals)].filter(Boolean).sort().map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')};
   opt('#hcli',H.map(e=>e.cliente),'Todos los clientes');opt('#husr',H.map(e=>e.usuario),'Todos los usuarios');renderHist()}
 function histFiltered(){const q=norm($('#hq').value||''),c=$('#hcli').value,u=$('#husr').value,s=$('#hest').value;
   return H.filter(e=>(!c||e.cliente===c)&&(!u||e.usuario===u)&&(!s||e.estado===s)&&(!q||norm([e.para,e.cc,e.asunto,e.archivo,e.cliente,e.usuario].join(' ')).includes(q)))}
-function renderHist(){const l=histFiltered(),okn=l.filter(e=>e.estado==='enviado').length;
-  $('#hk').innerHTML=`<div><b>${l.length}</b><span>registros</span></div><div><b>${okn}</b><span>enviados</span></div><div><b>${l.length-okn}</b><span>con error</span></div><div><b>${new Set(l.map(e=>e.usuario)).size}</b><span>personas</span></div>`;
+function renderHist(){const l=histFiltered(),okn=l.filter(e=>e.estado==='enviado'||e.estado==='programado').length,errn=l.filter(e=>e.estado==='error').length;
+  $('#hk').innerHTML=`<div><b>${l.length}</b><span>registros</span></div><div><b>${okn}</b><span>enviados</span></div><div><b>${errn}</b><span>con error</span></div><div><b>${new Set(l.map(e=>e.usuario)).size}</b><span>personas</span></div>`;
   $('#hbody').innerHTML=l.length?l.slice(0,1500).map(e=>`<tr><td>${esc(new Date(e.fecha).toLocaleString('es-CO'))}</td><td title="${esc(e.usuario_nombre)}">${esc(e.usuario)}</td><td>${esc(e.cliente)}</td><td title="${esc(e.cc?'CC: '+e.cc:'')}">${esc(e.para)}</td><td title="${esc(e.asunto)}">${esc(e.asunto)}</td>
-    <td>${e.copia?`<a href="/api/archivo?ruta=${encodeURIComponent(e.copia)}&s=${encodeURIComponent(TOK)}" target="_blank" rel="noopener">${esc(e.archivo)}</a>`:esc(e.archivo)}</td><td><span class="st ${e.estado==='enviado'?'sent':'err'}" title="${esc(e.detalle||'')}">${e.estado==='enviado'?'Enviado':'Error'}</span></td></tr>`).join('')
-    :'<tr><td colspan="7" class="mute">No hay envíos con esos filtros.</td></tr>'}
+    <td>${e.copia?`<a href="/api/archivo?ruta=${encodeURIComponent(e.copia)}&s=${encodeURIComponent(TOK)}" target="_blank" rel="noopener">${esc(e.archivo)}</a>`:esc(e.archivo)}</td><td><span class="st ${{enviado:'sent',programado:'sent',recuperado:'prev'}[e.estado]||'err'}" title="${esc(e.detalle||'')}">${e.estado==='enviado'?'Enviado':e.estado==='programado'?(new Date(e.sale)>new Date()?'Sale a las '+hhmm(e.sale):'Enviado'):e.estado==='recuperado'?'Recuperado':'Error'}</span></td>
+    <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost" data-hv="${esc(e.id)}" style="min-height:34px;padding:0 10px;font-size:14px">Ver</button>${puedeRecuperar(e)?`<button class="danger" data-hr="${esc(e.id)}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button>`:''}</div></td></tr>`).join('')
+    :'<tr><td colspan="8" class="mute">No hay envíos con esos filtros.</td></tr>';
+  $$('#hbody [data-hv]').forEach(b=>b.onclick=()=>verCorreo(H.find(e=>e.id===b.dataset.hv)));
+  $$('#hbody [data-hr]').forEach(b=>b.onclick=async()=>{if(await recuperar(b.dataset.hr))loadHist()})}
 ['#hq','#hcli','#husr','#hest'].forEach(s=>$(s).addEventListener('input',renderHist));['#hdesde','#hhasta'].forEach(s=>$(s).addEventListener('change',loadHist));
 $('#hrefresh').onclick=loadHist;
 $('#hcsv').onclick=()=>{const l=histFiltered();if(!l.length)return toast('No hay registros para exportar.');const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
