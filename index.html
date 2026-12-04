@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="10"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="11"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -262,9 +262,9 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
     <div style="margin-top:28px"><div class="row sp"><h3 style="margin:0">Registro de envíos</h3><button class="ghost" id="blog">Exportar registro (.csv)</button></div>
       <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Hora</th><th>Para</th><th>Asunto</th><th>Adjunto</th><th>Estado</th><th></th></tr></thead><tbody id="log"></tbody></table></div>
     <div id="bandw" hidden style="margin-top:18px">
-      <div class="row sp"><h3 style="margin:0">Esperando en tu Bandeja de salida de Outlook <span class="mute" id="bandn"></span></h3>
+      <div class="row sp"><h3 style="margin:0">Correos esperando para salir <span class="mute" id="bandn"></span></h3>
         <div class="row" style="gap:8px"><button class="ghost" id="bandr" style="min-height:36px;font-size:14px">↻ Actualizar</button><button class="ghost" id="banda" style="min-height:36px;font-size:14px">Enviar todos ya</button><button class="danger" id="bandx" style="min-height:36px;font-size:14px">Recuperar todos</button></div></div>
-      <p class="small mute" style="margin:4px 0 8px">Estos correos aún no han salido. Mantén Outlook abierto para que salgan a su hora.</p>
+      <p class="small mute" style="margin:4px 0 8px">Aún no han salido: el programa los entrega a Outlook a su hora. <b>Deja el programa y Outlook abiertos</b> hasta entonces; si cierras el programa, salen apenas lo vuelvas a abrir.</p>
       <div class="tbl"><table class="stack"><thead><tr><th>Sale</th><th>Para</th><th>Asunto</th><th></th></tr></thead><tbody id="bandb"></tbody></table></div>
     </div></div>
     <div class="row" style="margin-top:20px"><button data-go="3">← Revisar</button></div>
@@ -681,7 +681,7 @@ let BAND=[];
 async function loadBandeja(){if(S.est?.metodo!=='outlook'){$('#bandw').hidden=true;return}
   try{BAND=await api('/api/bandeja')}catch(e){BAND=[]}
   $('#bandw').hidden=!BAND.length;$('#bandn').textContent=BAND.length?`(${BAND.length})`:'';
-  const fh=v=>{if(!v)return 'En cola';const d=new Date(v);return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' ')+hhmm(v)};
+  const fh=v=>{if(!v)return 'En cola';if(new Date(v)<=new Date())return 'Saliendo…';const d=new Date(v);return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' ')+hhmm(v)};
   $('#bandb').innerHTML=BAND.map((b,k)=>`<tr><td>${fh(b.sale)}</td><td>${esc(b.para)}</td><td>${esc(b.asunto)}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost" data-be="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Enviar ya</button><button class="danger" data-bx="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button></div></td></tr>`).join('');
   $$('#bandb [data-be]').forEach(b=>b.onclick=()=>bandAccion([BAND[+b.dataset.be]],'enviar'));
   $$('#bandb [data-bx]').forEach(b=>b.onclick=()=>bandAccion([BAND[+b.dataset.bx]],'eliminar'))}
@@ -722,7 +722,7 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
     S.st.set(i,good?'sent':'err');good&&ok++;
     S.log.unshift({t:new Date().toLocaleTimeString('es-CO'),to,s:fillT($('#csubj').value,r,i),a:fname(i)+(b?` (${Math.max(1,Math.round(b.size/1024))} KB)`:''),ok:good,m:msg,e:good?ent:null});ent=null;renderList();renderLog();
     if(stop)break;await sleep(400)}
-  lock(false);const fin=esp?` Puedes recuperarlos durante ${esp} min desde el registro de abajo.`:'';
+  lock(false);const fin=esp?` Salen en ${esp} min; hasta entonces puedes recuperarlos. Deja el programa abierto.`:'';
   $('#prog').textContent=stop==='cancel'?`Envío detenido por ti: ${ok} enviado(s) de ${l.length}; los demás no se enviaron.${ok?fin:''}`:stop?`Envío detenido: ${stop}`:`✓ ${ok} enviado(s), ${hechos-ok} con error.${ok?fin:''}`;loadSent();loadBandeja();if(stop&&stop!=='cancel')boot(true)};
 $('#blog').onclick=()=>{if(!S.log.length)return toast('Aún no hay envíos.');const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   save('registro_envios.csv','﻿'+['Hora,Para,Asunto,Adjunto,Estado',...S.log.map(x=>[x.t,x.to,x.s,x.a,x.m].map(q).join(','))].join('\n'))};
@@ -743,7 +743,7 @@ function renderLog(){$('#log').innerHTML=S.log.length?S.log.map((x,k)=>{const e=
     <td><div class="row" style="gap:6px;flex-wrap:nowrap">${e?`<button class="ghost" data-ver="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Ver</button>`:''}${pr?`<button class="danger" data-rec="${k}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Aún no hay envíos.</td></tr>';
   $$('#log [data-ver]').forEach(b=>b.onclick=()=>verCorreo(S.log[+b.dataset.ver].e));
   $$('#log [data-rec]').forEach(b=>b.onclick=async()=>{const x=S.log[+b.dataset.rec];if(await recuperar(x.e.id)){x.e.estado='recuperado';x.ok=false;renderLog();loadSent()}})}
-setInterval(()=>{if(S.log.some(x=>x.e?.estado==='programado'))renderLog();if(step===5&&H.some(e=>e.estado==='programado'))renderHist()},15000);
+let bandT=0;setInterval(()=>{if(step===4&&BAND.length&&++bandT%2===0){loadBandeja();loadSent()}if(S.log.some(x=>x.e?.estado==='programado'))renderLog();if(step===5&&H.some(e=>e.estado==='programado'))renderHist()},15000);
 
 
 /* ======== editor de plantilla Word ======== */
@@ -908,7 +908,7 @@ function histFiltered(){const q=norm($('#hq').value||''),c=$('#hcli').value,u=$(
 function renderHist(){const l=histFiltered(),okn=l.filter(e=>e.estado==='enviado'||e.estado==='programado').length,errn=l.filter(e=>e.estado==='error').length;
   $('#hk').innerHTML=`<div><b>${l.length}</b><span>registros</span></div><div><b>${okn}</b><span>enviados</span></div><div><b>${errn}</b><span>con error</span></div><div><b>${new Set(l.map(e=>e.usuario)).size}</b><span>personas</span></div>`;
   $('#hbody').innerHTML=l.length?l.slice(0,1500).map(e=>`<tr><td>${esc(new Date(e.fecha).toLocaleString('es-CO'))}</td><td title="${esc(e.usuario_nombre)}">${esc(e.usuario)}</td><td>${esc(e.cliente)}</td><td title="${esc(e.cc?'CC: '+e.cc:'')}">${esc(e.para)}</td><td title="${esc(e.asunto)}">${esc(e.asunto)}</td>
-    <td>${e.copia?`<a href="/api/archivo?ruta=${encodeURIComponent(e.copia)}&s=${encodeURIComponent(TOK)}" target="_blank" rel="noopener">${esc(e.archivo)}</a>`:esc(e.archivo)}</td><td><span class="st ${{enviado:'sent',programado:'sent',recuperado:'prev'}[e.estado]||'err'}" title="${esc(e.detalle||'')}">${e.estado==='enviado'?'Enviado':e.estado==='programado'?(new Date(e.sale)>new Date()?'Sale a las '+hhmm(e.sale):'Enviado'):e.estado==='recuperado'?'Recuperado':'Error'}</span></td>
+    <td>${e.copia?`<a href="/api/archivo?ruta=${encodeURIComponent(e.copia)}&s=${encodeURIComponent(TOK)}" target="_blank" rel="noopener">${esc(e.archivo)}</a>`:esc(e.archivo)}</td><td><span class="st ${{enviado:'sent',programado:'sent',recuperado:'prev'}[e.estado]||'err'}" title="${esc(e.detalle||'')}">${e.estado==='enviado'?'Enviado':e.estado==='programado'?(new Date(e.sale)>new Date()?'Sale a las '+hhmm(e.sale):'Pendiente de salir'):e.estado==='recuperado'?'Recuperado':'Error'}</span></td>
     <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost" data-hv="${esc(e.id)}" style="min-height:34px;padding:0 10px;font-size:14px">Ver</button>${puedeRecuperar(e)?`<button class="danger" data-hr="${esc(e.id)}" style="min-height:34px;padding:0 10px;font-size:14px">Recuperar</button>`:''}</div></td></tr>`).join('')
     :'<tr><td colspan="8" class="mute">No hay envíos con esos filtros.</td></tr>';
   $$('#hbody [data-hv]').forEach(b=>b.onclick=()=>verCorreo(H.find(e=>e.id===b.dataset.hv)));
