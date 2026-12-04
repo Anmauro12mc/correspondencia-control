@@ -129,7 +129,7 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
 .st.prev{background:light-dark(#fff4d6,#3a2f12);color:light-dark(#6b4e00,#ffd77a)}
 #cfmt{white-space:pre-line}
 .cuerpoed{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:190px;max-height:520px;overflow:auto;background:#fff;color:#222;font:11pt Calibri,Arial,sans-serif;line-height:1.4;outline:none;white-space:normal}
-.cuerpoed:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(0,186,179,.18)}.cuerpoed img,#mb img{max-width:100%;height:auto}.cuerpoed p,#mb p{margin:0}
+.cuerpoed:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(0,186,179,.18)}.cuerpoed img,#mb img{max-width:100%;height:auto;image-rendering:auto}.cuerpoed p,#mb p{margin:0}
 #mb{white-space:normal;font:11pt Calibri,Arial,sans-serif;color:#222;background:#fff}
 .gate .form .note{margin-top:14px}
 .gate form{display:flex;flex-direction:column;gap:4px}.gate form label{margin-top:10px}.gate form button{margin-top:14px}
@@ -653,10 +653,17 @@ let bRng=null;document.addEventListener('selectionchange',()=>{const s=getSelect
 const enCuerpo=html=>{const c=$('#cbody');c.focus();const s=getSelection();if(bRng&&c.contains(bRng.startContainer)){s.removeAllRanges();s.addRange(bRng)}document.execCommand('insertHTML',false,html);if(step>=3)renderMail()};
 $('#btool').onmousedown=e=>{const b=e.target.closest('[data-f]');if(!b)return;e.preventDefault();const f=b.dataset.f;
   if(f==='img')return $('#bfile').click();$('#cbody').focus();if(bRng){const s=getSelection();s.removeAllRanges();s.addRange(bRng)}document.execCommand(f);if(step>=3)renderMail()};
-const imgAchicar=file=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,500/im.width,300/im.height);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-  const g=c.getContext('2d');const png=/png|gif/.test(file.type);if(!png){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(png?'image/png':'image/jpeg',.9))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)});
-$('#bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{enCuerpo(`<img src="${await imgAchicar(f)}" alt="imagen">`)}catch(x){toast('No se pudo cargar la imagen.')}};
-$('#cbody').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();try{enCuerpo(`<img src="${await imgAchicar(it.getAsFile())}" alt="imagen">`)}catch(x){toast('No se pudo pegar la imagen.')}});
+/* La imagen se guarda en su resolución real; solo se reduce si es enorme (más de 2000 px o 2 MB).
+   En el correo se muestra a un ancho razonable (atributo width), como hace Outlook con las firmas. */
+const leerUrl=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)});
+const imgTag=async file=>{let url=await leerUrl(file);const im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=url});
+  let w=im.naturalWidth,h=im.naturalHeight;
+  if(w>2000||h>2000||file.size>2e6||!/^data:image\/(png|jpeg|gif)/.test(url)){const k=Math.min(1,2000/w,2000/h);const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+    const g=c.getContext('2d');const png=/png|gif/.test(file.type);if(!png){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);url=c.toDataURL(png?'image/png':'image/jpeg',.92);w=c.width;h=c.height}
+  const vis=Math.min(w,w>600?Math.round(w/2):w,480);  /* ancho en pantalla; la imagen conserva todos sus píxeles */
+  return `<img src="${url}" width="${vis}" alt="imagen">`};
+$('#bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{enCuerpo(await imgTag(f))}catch(x){toast('No se pudo cargar la imagen.')}};
+$('#cbody').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();try{enCuerpo(await imgTag(it.getAsFile()))}catch(x){toast('No se pudo pegar la imagen.')}});
 function renderMail(){const r=S.rows[S.i],i=S.i,cc=fillT($('#ccc').value,r,i);
   $('#mh').innerHTML=`<span><b>De:</b> ${esc(S.user?.email)}</span><span><b>Para:</b> ${esc(r?.[S.ec]||'(sin correo)')}</span>${cc?`<span><b>CC:</b> ${esc(cc)}</span>`:''}<span><b>Asunto:</b> ${esc(fillT($('#csubj').value,r,i))}</span>`;
   $('#mb').innerHTML=fillH($('#cbody').value,r,i);$('#ma').textContent=S.rows.length?fname(i):''}
