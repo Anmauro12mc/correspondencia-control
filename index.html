@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="11"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="12"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -128,6 +128,8 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
 #s5 th,#s5 td{max-width:180px;padding:8px}#s5 td:first-child{max-width:none}
 .st.prev{background:light-dark(#fff4d6,#3a2f12);color:light-dark(#6b4e00,#ffd77a)}
 #cfmt{white-space:pre-line}
+body.modopdf .nopdf{display:none!important}.pdfprev{width:100%;height:880px;border:0;background:#fff;display:block}
+.xm-ok{color:#1f7a4d}.xm-mal{color:#b3261e}.xm-l{max-height:140px;overflow:auto;margin:4px 0 0;padding-left:18px}
 .cuerpoed{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:190px;max-height:520px;overflow:auto;background:#fff;color:#222;font:11pt Calibri,Arial,sans-serif;line-height:1.4;outline:none;white-space:normal}
 .cuerpoed:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(0,186,179,.18)}.cuerpoed img,#mb img{max-width:100%;height:auto;image-rendering:auto}.cuerpoed p,#mb p{margin:0}
 #mb{white-space:normal;font:11pt Calibri,Arial,sans-serif;color:#222;background:#fff}
@@ -189,7 +191,7 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
         <div class="row sp"><h2 style="margin:0" id="ctitle">Nuevo cliente</h2><span class="small mute" id="cmeta"></span></div>
         <label for="cname">Nombre del cliente</label><input id="cname" placeholder="Ej.: HELI – Health & Life IPS">
         <label>Plantilla de la carta</label>
-        <div class="tabs"><button class="on" data-m="word">Plantilla Word (.docx)</button><button data-m="editor">Escribir en el editor</button></div>
+        <div class="tabs"><button class="on" data-m="word">Plantilla Word (.docx)</button><button data-m="editor">Escribir en el editor</button><button data-m="pdf">Cartas ya listas (PDF)</button></div>
         <div id="mword">
           <div class="drop" id="wdrop" tabindex="0" role="button"><input type="file" id="wfile" accept=".docx"><h3 id="wname">Arrastra la plantilla de Word</h3><p class="mute small" style="margin:0">Marca los datos variables como <b>{{Proveedor}}</b>, <b>{{Correo}}</b>… El membrete, imágenes y tablas se conservan tal cual.</p></div>
           <div class="row" style="margin-top:10px" id="tebar" hidden><button class="pri" id="teopen">✎ Editar plantilla y poner campos</button><button class="ghost" id="tedl0">Descargar plantilla</button></div>
@@ -198,6 +200,10 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
           <div class="tool" id="tool"><button data-c="bold" title="Negrita"><b>N</b></button><button data-c="italic" title="Cursiva"><i>K</i></button><button data-c="underline" title="Subrayado"><u>S</u></button><button data-c="justifyLeft" title="Izquierda">⇤</button><button data-c="justifyCenter" title="Centrar">↔</button><button data-c="justifyFull" title="Justificar">☰</button><button data-c="insertUnorderedList" title="Lista">• Lista</button></div>
           <div id="ed" contenteditable="true" aria-label="Editor de la carta"></div>
           <p class="small mute" style="margin-top:6px">Para membrete con logo y fondo, usa una plantilla Word.</p>
+        </div>
+        <div id="mpdf" hidden class="drop" style="cursor:default;text-align:left">
+          <h3 style="margin:0 0 6px">📁 Las cartas ya están hechas</h3>
+          <p class="mute small" style="margin:0">El programa no las genera: en el paso 2 eliges la <b>carpeta con los PDF</b> y un <b>Excel</b> con el nombre de cada archivo y, enfrente, el correo al que va. Aquí defines el asunto y el texto del correo; puedes usar cualquier columna del Excel como campo, por ejemplo {{Nombre}}.</p>
         </div>
         <p class="small" style="margin:14px 0 0"><b>Campos de la plantilla</b> <span class="mute">· clic para insertar en el campo activo</span></p>
         <div class="fields" id="tf"></div>
@@ -209,8 +215,8 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
         <div id="cbody" class="mi cuerpoed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Cuerpo del correo"></div>
         <p class="small mute" style="margin:6px 0 0">Escribe aquí el mensaje y tu firma. Puedes <b>pegar (Ctrl+V) o cargar imágenes</b> como el logo: viajan incrustadas en el correo.</p>
         <label for="ccc">Con copia (CC), separados por coma</label><input id="ccc" class="mi" placeholder="revisor@firma.co, otro@firma.co">
-        <label for="cfile">Nombre del PDF</label>
-        <div class="row" style="flex-wrap:nowrap"><input id="cfile" class="mi"><select id="cfsel" aria-label="Insertar columna en el nombre del archivo" style="width:auto;max-width:48%"></select></div>
+        <label for="cfile" class="nopdf">Nombre del PDF</label>
+        <div class="row nopdf" style="flex-wrap:nowrap"><input id="cfile" class="mi"><select id="cfsel" aria-label="Insertar columna en el nombre del archivo" style="width:auto;max-width:48%"></select></div>
         <p class="small mute" id="cfex" style="margin:6px 0 0"></p>
         <div class="row sp" style="margin-top:20px"><button class="danger" id="cdel" hidden>Eliminar cliente</button><div class="row" style="margin-left:auto"><button class="pri" id="csave">Guardar cliente</button></div></div>
       </div>
@@ -225,10 +231,17 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
         <p class="mute">La primera fila son los nombres de los campos y deben coincidir con los de la plantilla. Cada fila siguiente es una carta.</p>
         <div class="drop" id="xdrop" tabindex="0" role="button"><input type="file" id="xfile" accept=".xlsx,.xls,.csv"><h3>Arrastra el Excel aquí</h3><p class="mute small" style="margin:0">o haz clic para elegirlo · .xlsx, .xls, .csv</p></div>
         <div class="row" style="margin-top:12px"><button class="ghost" id="xdl">Descargar Excel modelo para este cliente</button></div>
+        <div id="xpdfw" hidden style="margin-top:18px">
+          <h3 style="margin:0 0 6px">Carpeta con las cartas (PDF)</h3>
+          <div class="drop" id="pdrop" tabindex="0" role="button"><input type="file" id="pfold" webkitdirectory directory multiple hidden><input type="file" id="pfiles" accept=".pdf" multiple hidden>
+            <h3 id="pname">Elige la carpeta donde están los PDF</h3><p class="mute small" style="margin:0">Haz clic para elegir la carpeta · o <a href="#" id="pmulti">elige los PDF uno por uno</a></p></div>
+        </div>
       </div>
       <div class="paperbox" style="position:static">
         <p class="stat" id="xn">0</p><p class="mute">registros cargados</p>
         <label for="xemail">Columna con el correo del destinatario</label><select id="xemail"></select>
+        <div id="xarchw" hidden><label for="xarch">Columna con el nombre del archivo PDF</label><select id="xarch"></select>
+          <div id="xmatch" class="small" style="margin-top:10px"></div></div>
         <p class="small" style="margin:12px 0 0"><b>Campos de la plantilla vs. columnas del Excel</b></p><div class="fields" id="xchk"></div>
         <p class="small mute" id="xbad"></p>
       </div>
@@ -243,7 +256,7 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
       <div class="paperbox"><div class="pv" id="pv3"></div></div>
       <div><div class="mail"><div class="h" id="mh"></div><div class="b" id="mb"></div><div class="att"><i>PDF</i><span id="ma"></span></div></div>
         <p class="note">La vista previa reproduce el Word en el navegador. Si algo se ve distinto, descarga el Word de este registro: ese archivo sí es idéntico a tu plantilla.</p>
-        <div class="row"><button class="ghost" id="bdocx3">Descargar Word de este registro</button><button class="ghost" id="bpdf3">Descargar PDF de este registro</button></div></div>
+        <div class="row"><button class="ghost nopdf" id="bdocx3">Descargar Word de este registro</button><button class="ghost" id="bpdf3">Descargar PDF de este registro</button></div></div>
     </div>
     <div class="row sp" style="margin-top:20px"><button data-go="2">← Datos</button><button class="pri" data-go="4">Siguiente: generar y enviar →</button></div>
   </section>
@@ -251,7 +264,7 @@ mark.fx{background:#E0F2EF;color:inherit;border-radius:2px;outline:1px solid #00
   <section id="s4" hidden>
     <h2>Generar PDFs y enviar</h2>
     <div class="kpis"><div><b id="k1">0</b><span>seleccionados</span></div><div><b id="k2">0</b><span>PDF generados</span></div><div><b id="k3">0</b><span>enviados</span></div><div><b id="k4">0</b><span>con error</span></div></div>
-    <div class="row"><button class="pri" id="bgen">Generar PDFs</button><button class="pri" id="bsend">Enviar correos</button><button id="bzip">Descargar ZIP (PDF)</button><button class="ghost" id="bzipw">ZIP en Word</button><button class="danger" id="bstop" hidden>■ Detener</button></div>
+    <div class="row"><button class="pri nopdf" id="bgen">Generar PDFs</button><button class="pri" id="bsend">Enviar correos</button><button id="bzip">Descargar ZIP (PDF)</button><button class="ghost nopdf" id="bzipw">ZIP en Word</button><button class="danger" id="bstop" hidden>■ Detener</button></div>
     <label class="row small" style="margin:10px 0 0;font-weight:500;gap:10px;flex-wrap:wrap">Tiempo para poder recuperar cada correo después de enviarlo:
       <select id="cesp" style="width:auto;min-height:36px"><option value="0">Sin espera (sale de inmediato)</option><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option></select></label>
     <div class="bar" id="barw" hidden><i id="bar"></i></div><p class="small mute" id="prog"></p>
@@ -422,7 +435,11 @@ const RX=/\{\{\s*([^{}]+?)\s*\}\}/g;
 const fillT=(t,r,i)=>String(t||'').replace(RX,(m,a)=>{const v=val(a,r,i);return v===undefined?m:v});
 const fillH=(h,r,i)=>h.replace(RX,(m,a)=>{const v=val(a.replace(/<[^>]*>/g,''),r,i);return v===undefined?m:esc(v)});
 const dataFor=i=>Object.fromEntries(S.fields.map(f=>[f,val(f,S.rows[i],i)??'']));
-const fname=(i,ext='pdf')=>{let f=fillT($('#cfile').value||'Carta_{{Consecutivo}}',S.rows[i],i).replace(/[\\/:*?"<>|]+/g,'_').trim()||'Carta_'+(i+1);return f.replace(/\.(pdf|docx)$/i,'')+'.'+ext};
+/* ---- cartas ya listas (PDF) ---- */
+S.files=new Map();S.ac='';
+const nomArch=v=>norm(String(v||'').split(/[\\/]/).pop().replace(/\.pdf$/i,''));
+const pdfDe=i=>S.files.get(nomArch(S.rows[i]?.[S.ac]));
+const fname=(i,ext='pdf')=>{if(S.mode==='pdf'&&ext==='pdf'){const f=pdfDe(i);return f?f.name:String(S.rows[i]?.[S.ac]||'Carta_'+(i+1)).replace(/[\\/:*?"<>|]+/g,'_').replace(/\.pdf$/i,'')+'.pdf'}let f=fillT($('#cfile').value||'Carta_{{Consecutivo}}',S.rows[i],i).replace(/[\\/:*?"<>|]+/g,'_').trim()||'Carta_'+(i+1);return f.replace(/\.(pdf|docx)$/i,'')+'.'+ext};
 const htmlFields=h=>[...new Set([...h.replace(/<[^>]*>/g,'').matchAll(RX)].map(m=>m[1].trim()))];
 function docxErr(e){const l=e?.properties?.errors;return l?.length?l.map(x=>x.properties?.explanation||x.message).join(' · '):e.message}
 async function renderRecord(i,el){
@@ -430,7 +447,8 @@ async function renderRecord(i,el){
   el.innerHTML=`<section class="docx edsheet">${fillH($('#ed').innerHTML,S.rows[i],i)}</section>`;return [...el.querySelectorAll('section')]}
 async function docxBlob(i){if(S.mode!=='word'||!S.buf)throw new Error('Solo disponible con plantilla Word.');return DOCX.fill(S.buf,dataFor(i)).generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 let wq=Promise.resolve();
-function makePdf(i){if(S.pdf.has(i))return Promise.resolve(S.pdf.get(i));
+function makePdf(i){if(S.mode==='pdf'){const f=pdfDe(i);if(!f)return Promise.reject(new Error(`No está en la carpeta el PDF «${S.rows[i]?.[S.ac]||'(sin nombre)'}».`));if(!S.st.has(i))S.st.set(i,'pdf');return Promise.resolve(f)}
+  if(S.pdf.has(i))return Promise.resolve(S.pdf.get(i));
   const job=wq.then(async()=>{if(S.pdf.has(i))return S.pdf.get(i);let b=null;
     /* Con plantilla Word: el PDF lo hace Word en este PC (texto nítido, idéntico al documento) */
     if(S.mode==='word'&&S.buf&&S.est?.word&&!S.noWord){try{const r=await fetch('/api/pdf',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Sesion':TOK},body:await docxBlob(i)});
@@ -547,6 +565,7 @@ async function loadAdmin(){if(!S.est?.admin)return;$('#aquien').textContent='Adm
 let step=1;
 function go(n){if(n===6&&!S.user?.admin)n=1;if(n<6&&document.body.classList.contains('adminonly'))n=6;if(n>=3&&n<=4&&!S.rows.length){toast('Primero carga el Excel de destinatarios.');n=2}
   if(n>=2&&n<=4&&S.mode==='word'&&!S.buf){toast('Elige un cliente o sube su plantilla Word.');n=1}
+  if(n>=3&&n<=4&&S.mode==='pdf'&&(!S.files.size||!S.ac)){toast(!S.ac?'Elige la columna con el nombre del archivo.':'Elige la carpeta con los PDF.');n=2}
   step=n;$$('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));for(let k=1;k<=6;k++)$('#s'+k).hidden=k!==n;
   if(n===2)renderData();if(n===3||n===4)renderPrev();if(n===4){renderList();renderLog();loadSent()}if(n===5)loadHist();if(n===4)loadBandeja();if(n===6)loadAdmin();scrollTo({top:0})}
 $$('.steps button').forEach(b=>b.onclick=()=>go(+b.dataset.s));$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
@@ -564,13 +583,14 @@ function loadForm(c){S.cid=c?.id||null;S.mode=c?.modo||'word';$('#cname').value=
   S.buf=null;S.bufName=c?.plantilla||'';S.bufDirty=false;S.v=c?.v||0;$('#ctitle').textContent=c?c.nombre:'Nuevo cliente';$('#cdel').hidden=!c;
   $('#cmeta').textContent=c?.actualizado?'Guardado '+new Date(c.actualizado).toLocaleDateString('es-CO')+(c.por?' por '+c.por:''):'';
   setMode(S.mode);invalidate();refreshFields();renderClients();$('#cchip').textContent=c?c.nombre:'Sin cliente'}
-function setMode(m){S.mode=m;$$('.tabs [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#mword').hidden=m!=='word';$('#medit').hidden=m!=='editor';refreshFields()}
+function setMode(m){S.mode=m;$$('.tabs [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#mword').hidden=m!=='word';$('#medit').hidden=m!=='editor';$('#mpdf').hidden=m!=='pdf';
+  document.body.classList.toggle('modopdf',m==='pdf');$('#xpdfw').hidden=m!=='pdf';$('#xarchw').hidden=m!=='pdf';refreshFields();if(S.rows.length)renderData()}
 $$('.tabs [data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);invalidate()});
-function refreshFields(){S.fields=S.mode==='word'?(S.buf?DOCX.fields(S.buf):[]):htmlFields($('#ed').innerHTML);
+function refreshFields(){S.fields=S.mode==='pdf'?(S.cols||[]).slice():S.mode==='word'?(S.buf?DOCX.fields(S.buf):[]):htmlFields($('#ed').innerHTML);
   $('#wname').textContent=S.bufName?'📄 '+S.bufName:'Arrastra la plantilla de Word';$('#tebar').hidden=!S.buf;
   const all=[...new Set([...S.fields,...AUTO])];
   if(typeof fillColSel==='function')fillColSel();
-  $('#tf').innerHTML=S.mode==='word'&&!S.buf?'<span class="mute">Sube la plantilla para ver sus campos.</span>':all.map(f=>`<button data-f="${esc(f)}" class="${S.fields.includes(f)?'okf':''}">${esc(f)}</button>`).join('')}
+  $('#tf').innerHTML=S.mode==='pdf'&&!S.fields.length?'<span class="mute">Carga el Excel en el paso 2: sus columnas aparecen aquí como campos para el asunto y el correo.</span>':S.mode==='word'&&!S.buf?'<span class="mute">Sube la plantilla para ver sus campos.</span>':all.map(f=>`<button data-f="${esc(f)}" class="${S.fields.includes(f)?'okf':''}">${esc(f)}</button>`).join('')}
 async function selectClient(id){const c=S.clients.find(x=>x.id===id);if(!c)return;if(S.bufDirty&&id!==S.cid&&!await ask('¿Descartar cambios?','La plantilla actual tiene cambios sin guardar. Si cambias de cliente se perderán.','','Descartar'))return;if(S.bufDirty&&id===S.cid)return;loadForm(c);
   if(c.modo==='word'&&c.tiene_plantilla){const key=c.id+':'+c.actualizado;if(S.cache.has(key)){S.buf=S.cache.get(key);refreshFields();return}
     $('#wname').textContent='Cargando plantilla…';try{const r=await fetch(`/api/clientes/${encodeURIComponent(c.id)}/plantilla?v=${c.actualizado}`,{headers:{'X-Sesion':TOK}});if(!r.ok)throw new Error('no se encontró en la carpeta compartida');
@@ -615,26 +635,55 @@ $('#cdel').onclick=async()=>{const c=S.clients.find(x=>x.id===S.cid);if(!c)retur
 function setData(aoa){const h=(aoa[0]||[]).map((c,k)=>String(c??'').trim()||'Columna '+(k+1));
   S.cols=h;S.rows=aoa.slice(1).filter(r=>r.some(c=>String(c??'').trim())).map(r=>Object.fromEntries(h.map((c,k)=>[c,String(r[k]??'').trim()])));
   S.ec=h.find(c=>/correo|e-?mail|mail/.test(norm(c)))||h.find(c=>S.rows.some(r=>r[c].includes('@')))||'';
-  S.sel=new Set(S.rows.map((_,k)=>k));S.i=0;S.pdf.clear();S.st.clear();renderData();fillColSel();toast(S.rows.length+' registros cargados.')}
+  S.ac=h.find(c=>/archivo|pdf|documento|nombre.*carta|carta/.test(norm(c)))||h.find(c=>S.rows.some(r=>/\.pdf$/i.test(r[c])))||'';
+  S.sel=new Set(S.rows.map((_,k)=>k));S.i=0;S.pdf.clear();S.st.clear();if(S.mode==='pdf'){refreshFields();aplicarMatch()}renderData();fillColSel();toast(S.rows.length+' registros cargados.')}
+/* cartas ya listas: carpeta de PDF y cruce con el Excel */
+function aplicarMatch(){if(S.mode!=='pdf')return;S.sel=new Set(S.rows.map((_,k)=>k).filter(k=>pdfDe(k)));S.st.clear();if(step===4)renderList()}
+function cargarPdfs(lista){const fs=[...lista].filter(f=>/\.pdf$/i.test(f.name));S.files=new Map();S.dupes=[];
+  for(const f of fs){const k=nomArch(f.name);if(S.files.has(k))S.dupes.push(f.webkitRelativePath||f.name);else S.files.set(k,f)}
+  const car=(fs[0]?.webkitRelativePath||'').split('/')[0];
+  $('#pname').textContent=fs.length?`📁 ${car?car+' · ':''}${fs.length} PDF`:'No hay archivos PDF en esa carpeta';
+  aplicarMatch();renderData();if(!fs.length)toast('Esa carpeta no tiene archivos PDF.')}
+$('#pdrop').onclick=e=>{if(e.target.id==='pmulti')return;$('#pfold').click()};
+$('#pdrop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#pfold').click()}};
+$('#pmulti').onclick=e=>{e.preventDefault();e.stopPropagation();$('#pfiles').click()};
+$('#pfold').onchange=e=>{cargarPdfs(e.target.files);e.target.value=''};$('#pfiles').onchange=e=>{cargarPdfs(e.target.files);e.target.value=''};
+$('#pdrop').ondragover=e=>{e.preventDefault();$('#pdrop').classList.add('over')};$('#pdrop').ondragleave=()=>$('#pdrop').classList.remove('over');
+$('#pdrop').ondrop=e=>{e.preventDefault();$('#pdrop').classList.remove('over');cargarPdfs(e.dataTransfer.files)};
+$('#xarch').onchange=e=>{S.ac=e.target.value;aplicarMatch();renderData()};
 dropzone($('#xdrop'),$('#xfile'),async f=>{try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
   setData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false,dateNF:'d/m/yyyy'}))}catch(e){toast('No se pudo leer el archivo: '+e.message)}});
-$('#xdl').onclick=()=>{const f=S.fields.filter(x=>!['fecha','remitente'].includes(norm(x)));if(!f.length)return toast('La plantilla no tiene campos.');
+$('#xdl').onclick=()=>{if(S.mode==='pdf'){const u=htmlFields($('#csubj').value+' '+$('#cbody').value+' '+$('#ccc').value).filter(x=>!AUTO.some(a=>norm(a)===norm(x))&&!['archivo','correo'].includes(norm(x)));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Archivo','Correo',...u]]),'Cartas');
+    return save('Modelo envío de PDF - '+($('#cname').value||'cliente').replace(/[\\/:*?"<>|]+/g,'_')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}
+  const f=S.fields.filter(x=>!['fecha','remitente'].includes(norm(x)));if(!f.length)return toast('La plantilla no tiene campos.');
   if(!f.some(x=>/correo|mail/.test(norm(x))))f.push('Correo');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([f]),'Destinatarios');
   save('Modelo - '+($('#cname').value||'cliente').replace(/[\\/:*?"<>|]+/g,'_')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))};
 $('#xemail').onchange=e=>{S.ec=e.target.value;renderData()};
-function renderData(){$('#xn').textContent=S.rows.length;
+function renderData(){$('#xn').textContent=S.rows.length;const pm=S.mode==='pdf';
+  if(pm){$('#xarch').innerHTML='<option value="">— elegir —</option>'+(S.cols||[]).map(c=>`<option ${c===S.ac?'selected':''}>${esc(c)}</option>`).join('');
+    const ok=S.rows.filter((_,k)=>pdfDe(k)).length,falt=S.rows.map((r,k)=>[r,k]).filter(([r,k])=>!pdfDe(k)),usados=new Set(S.rows.map(r=>nomArch(r[S.ac])));
+    const sobran=[...S.files.entries()].filter(([k])=>!usados.has(k)).map(([,f])=>f.name);
+    $('#xmatch').innerHTML=!S.rows.length?'':!S.ac?'<span class="xm-mal">Elige la columna con el nombre del archivo.</span>':!S.files.size?'<span class="mute">Ahora elige la carpeta con los PDF (a la izquierda).</span>':
+      `<div class="${ok===S.rows.length?'xm-ok':''}"><b>✓ ${ok} de ${S.rows.length}</b> cartas encontradas en la carpeta.</div>`+
+      (falt.length?`<div class="xm-mal" style="margin-top:6px"><b>✗ ${falt.length} ${falt.length===1?'no está':'no están'} en la carpeta</b> (no se enviarán):<ul class="xm-l">${falt.slice(0,50).map(([r,k])=>`<li>Fila ${k+2}: ${esc(r[S.ac]||'(vacío)')}</li>`).join('')}</ul></div>`:'')+
+      (sobran.length?`<div class="mute" style="margin-top:6px"><b>ℹ ${sobran.length} PDF de la carpeta ${sobran.length===1?'no está':'no están'} en el Excel</b>:<ul class="xm-l">${sobran.slice(0,50).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:'')+
+      (S.dupes?.length?`<div class="xm-mal" style="margin-top:6px">⚠ Nombres repetidos en la carpeta (se usa el primero): ${esc(S.dupes.slice(0,5).join(', '))}</div>`:'')}
   $('#xemail').innerHTML='<option value="">— elegir —</option>'+S.cols.map(c=>`<option ${c===S.ec?'selected':''}>${esc(c)}</option>`).join('');
   const has=f=>S.cols.some(c=>norm(c)===norm(f));
-  $('#xchk').innerHTML=S.fields.length?S.fields.map(f=>{const a=AUTO.some(x=>norm(x)===norm(f));return `<span class="${has(f)?'okf':a?'':'miss'}">${esc(f)}${has(f)?' ✓':a?' · auto':' ✗'}</span>`}).join(''):'<span class="mute">La plantilla no tiene campos.</span>';
-  const miss=S.fields.filter(f=>!has(f)&&!AUTO.some(x=>norm(x)===norm(f))),bad=S.ec?S.rows.filter(r=>!EM.test(r[S.ec])).length:0;
+  const FX=pm?htmlFields($('#csubj').value+' '+$('#cbody').value+' '+$('#ccc').value):S.fields;
+  $('#xchk').innerHTML=FX.length?FX.map(f=>{const a=AUTO.some(x=>norm(x)===norm(f));return `<span class="${has(f)?'okf':a?'':'miss'}">${esc(f)}${has(f)?' ✓':a?' · auto':' ✗'}</span>`}).join(''):`<span class="mute">${pm?'El asunto y el correo no usan campos.':'La plantilla no tiene campos.'}</span>`;
+  const miss=FX.filter(f=>!has(f)&&!AUTO.some(x=>norm(x)===norm(f))),bad=S.ec?S.rows.filter(r=>!EM.test(r[S.ec])).length:0;
   $('#xbad').textContent=!S.rows.length?'':[miss.length?`⚠ ${miss.length} campo(s) sin columna en el Excel: quedarán vacíos.`:'',!S.ec?'Elige la columna del correo.':bad?`⚠ ${bad} registro(s) con correo inválido o vacío.`:'✓ Correos con formato válido.'].filter(Boolean).join(' ');
   $('#xtblw').hidden=!S.rows.length;
-  $('#xtbl').innerHTML=`<thead><tr><th>#</th>${S.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${S.rows.slice(0,200).map((r,k)=>`<tr><td>${k+1}</td>${S.cols.map(c=>`<td title="${esc(r[c])}">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>`}
+  $('#xtbl').innerHTML=`<thead><tr><th>#</th>${pm?'<th>PDF</th>':''}${S.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${S.rows.slice(0,200).map((r,k)=>`<tr><td>${k+1}</td>${pm?`<td>${pdfDe(k)?'<span class="xm-ok">✓</span>':'<span class="xm-mal">✗ falta</span>'}</td>`:''}${S.cols.map(c=>`<td title="${esc(r[c])}">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>`}
 
 /* ======== paso 3/4: vista previa ======== */
 let tok=0;
 async function renderPrev(){$$('.pidx').forEach(x=>x.textContent=S.rows.length?`${S.i+1} de ${S.rows.length}`:'—');renderMail();
   const el=step===3?$('#pv3'):$('#pv4');if(!S.rows.length){el.innerHTML='<div class="loading">Sin registros.</div>';return}
+  if(S.mode==='pdf'){const f=pdfDe(S.i);if(S.purl)URL.revokeObjectURL(S.purl);S.purl=f?URL.createObjectURL(f):'';el.style.height='';
+    el.innerHTML=f?`<iframe class="pdfprev" title="${esc(f.name)}" src="${S.purl}#view=FitH"></iframe>`:`<div class="loading">${esc(`No está en la carpeta el PDF «${S.rows[S.i]?.[S.ac]||'(vacío)'}».`)}</div>`;return}
   const t=++tok;el.innerHTML='<div class="loading">Armando la carta…</div>';const z=document.createElement('div');z.className='zoom';
   try{const tmp=document.createElement('div');tmp.style.cssText='position:fixed;left:-30000px;top:0;width:900px';document.body.append(tmp);await renderRecord(S.i,tmp);
     if(t!==tok){tmp.remove();return}z.style.counterReset=tmp.style.counterReset;z.append(...tmp.childNodes);tmp.remove();el.innerHTML='';el.append(z);
