@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="12"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="corr-api" content="13"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Correspondencia · Baker Tilly</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Carlito:wght@400;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -240,6 +240,8 @@ body.modopdf .nopdf{display:none!important}.pdfprev{width:100%;height:880px;bord
       <div class="paperbox" style="position:static">
         <p class="stat" id="xn">0</p><p class="mute">registros cargados</p>
         <label for="xemail">Columna con el correo del destinatario</label><select id="xemail"></select>
+        <label for="xcc">Columna con copia a (CC) <span class="mute" style="font-weight:400">· opcional</span></label><select id="xcc"></select>
+        <p class="small mute" id="xccinfo" style="margin:4px 0 0"></p>
         <div id="xarchw" hidden><label for="xarch">Columna con el nombre del archivo PDF</label><select id="xarch"></select>
           <div id="xmatch" class="small" style="margin-top:10px"></div></div>
         <p class="small" style="margin:12px 0 0"><b>Campos de la plantilla vs. columnas del Excel</b></p><div class="fields" id="xchk"></div>
@@ -435,6 +437,12 @@ const RX=/\{\{\s*([^{}]+?)\s*\}\}/g;
 const fillT=(t,r,i)=>String(t||'').replace(RX,(m,a)=>{const v=val(a,r,i);return v===undefined?m:v});
 const fillH=(h,r,i)=>h.replace(RX,(m,a)=>{const v=val(a.replace(/<[^>]*>/g,''),r,i);return v===undefined?m:esc(v)});
 const dataFor=i=>Object.fromEntries(S.fields.map(f=>[f,val(f,S.rows[i],i)??'']));
+/* ---- con copia (CC): el fijo del cliente + la columna elegida del Excel ---- */
+S.ccc='';
+const ccLista=v=>String(v||'').split(/[;,\s]+/).map(x=>x.trim()).filter(Boolean);
+function ccDe(i){const r=S.rows[i]||{};const l=[...ccLista(fillT($('#ccc').value,r,i)),...(S.ccc?ccLista(r[S.ccc]):[])];
+  const vistos=new Set(),para=String(r[S.ec]||'').toLowerCase();
+  return l.filter(e=>EM.test(e)&&e.toLowerCase()!==para&&!vistos.has(e.toLowerCase())&&vistos.add(e.toLowerCase())).join('; ')}
 /* ---- cartas ya listas (PDF) ---- */
 S.files=new Map();S.ac='';
 const nomArch=v=>norm(String(v||'').split(/[\\/]/).pop().replace(/\.pdf$/i,''));
@@ -635,6 +643,7 @@ $('#cdel').onclick=async()=>{const c=S.clients.find(x=>x.id===S.cid);if(!c)retur
 function setData(aoa){const h=(aoa[0]||[]).map((c,k)=>String(c??'').trim()||'Columna '+(k+1));
   S.cols=h;S.rows=aoa.slice(1).filter(r=>r.some(c=>String(c??'').trim())).map(r=>Object.fromEntries(h.map((c,k)=>[c,String(r[k]??'').trim()])));
   S.ec=h.find(c=>/correo|e-?mail|mail/.test(norm(c)))||h.find(c=>S.rows.some(r=>r[c].includes('@')))||'';
+  S.ccc=h.find(c=>c!==S.ec&&/(^|[^a-z])cc([^a-z]|$)|copia|2(do|o|º)? ?correo|segundo correo|correo 2|correo alterno/.test(norm(c)))||'';
   S.ac=h.find(c=>/archivo|pdf|documento|nombre.*carta|carta/.test(norm(c)))||h.find(c=>S.rows.some(r=>/\.pdf$/i.test(r[c])))||'';
   S.sel=new Set(S.rows.map((_,k)=>k));S.i=0;S.pdf.clear();S.st.clear();if(S.mode==='pdf'){refreshFields();aplicarMatch()}renderData();fillColSel();toast(S.rows.length+' registros cargados.')}
 /* cartas ya listas: carpeta de PDF y cruce con el Excel */
@@ -660,7 +669,12 @@ $('#xdl').onclick=()=>{if(S.mode==='pdf'){const u=htmlFields($('#csubj').value+'
   if(!f.some(x=>/correo|mail/.test(norm(x))))f.push('Correo');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([f]),'Destinatarios');
   save('Modelo - '+($('#cname').value||'cliente').replace(/[\\/:*?"<>|]+/g,'_')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))};
 $('#xemail').onchange=e=>{S.ec=e.target.value;renderData()};
+$('#xcc').onchange=e=>{S.ccc=e.target.value;renderData();if(step>=3)renderMail()};
 function renderData(){$('#xn').textContent=S.rows.length;const pm=S.mode==='pdf';
+  $('#xcc').innerHTML='<option value="">— ninguna —</option>'+(S.cols||[]).map(c=>`<option ${c===S.ccc?'selected':''}>${esc(c)}</option>`).join('');
+  if(S.ccc&&S.rows.length){const con=S.rows.filter(r=>ccLista(r[S.ccc]).some(e=>EM.test(e))).length,mal=S.rows.filter(r=>ccLista(r[S.ccc]).some(e=>!EM.test(e))).length;
+    $('#xccinfo').innerHTML=`✓ ${con} de ${S.rows.length} filas llevan copia.${mal?` <span class="xm-mal">⚠ ${mal} con algún correo de copia inválido (ese se omite).</span>`:''} Varios correos en una celda: sepáralos con «;».`}
+  else $('#xccinfo').textContent=S.rows.length?'Si el Excel tiene una columna con correos de copia, elígela aquí. También se suma el CC fijo del cliente (paso 1).':'';
   if(pm){$('#xarch').innerHTML='<option value="">— elegir —</option>'+(S.cols||[]).map(c=>`<option ${c===S.ac?'selected':''}>${esc(c)}</option>`).join('');
     const ok=S.rows.filter((_,k)=>pdfDe(k)).length,falt=S.rows.map((r,k)=>[r,k]).filter(([r,k])=>!pdfDe(k)),usados=new Set(S.rows.map(r=>nomArch(r[S.ac])));
     const sobran=[...S.files.entries()].filter(([k])=>!usados.has(k)).map(([,f])=>f.name);
@@ -713,7 +727,7 @@ const imgTag=async file=>{let url=await leerUrl(file);const im=await new Promise
   return `<img src="${url}" width="${vis}" alt="imagen">`};
 $('#bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{enCuerpo(await imgTag(f))}catch(x){toast('No se pudo cargar la imagen.')}};
 $('#cbody').addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();try{enCuerpo(await imgTag(it.getAsFile()))}catch(x){toast('No se pudo pegar la imagen.')}});
-function renderMail(){const r=S.rows[S.i],i=S.i,cc=fillT($('#ccc').value,r,i);
+function renderMail(){const r=S.rows[S.i],i=S.i,cc=ccDe(i);
   $('#mh').innerHTML=`<span><b>De:</b> ${esc(S.user?.email)}</span><span><b>Para:</b> ${esc(r?.[S.ec]||'(sin correo)')}</span>${cc?`<span><b>CC:</b> ${esc(cc)}</span>`:''}<span><b>Asunto:</b> ${esc(fillT($('#csubj').value,r,i))}</span>`;
   $('#mb').innerHTML=fillH($('#cbody').value,r,i);$('#ma').textContent=S.rows.length?fname(i):''}
 $('#bdocx3').onclick=async()=>{try{await save(fname(S.i,'docx'),await docxBlob(S.i))}catch(e){toast(docxErr(e))}};
@@ -760,12 +774,12 @@ $('#bsend').onclick=async()=>{const l=ids();if(!l.length)return toast('No hay re
   if(ccMalo!==undefined){go(1);$('#ccc').focus();return ask('Revisa el campo «Con copia (CC)»',`Ese campo solo admite direcciones de correo separadas por coma, y ahora tiene: "${ccMalo.slice(0,90)}". Si es el asunto del correo, muévelo al campo «Asunto» y deja CC vacío. Luego guarda el cliente.`,'','Entendido')}
   if(!$('#csubj').value.trim()){go(1);$('#csubj').focus();return ask('Falta el asunto','Escribe el asunto del correo en el paso 1 (puedes usar campos como {{Proveedor}}) y guarda el cliente.','','Entendido')}
   const prev=l.filter(i=>sentBefore(i)).length,via={outlook:'tu Outlook',graph:'tu cuenta Microsoft 365',simulado:'modo prueba (no sale ningún correo)'}[S.est?.metodo]||'tu correo';
-  if(!await ask('¿Enviar los correos?',`Se enviarán ${l.length} correo(s) desde ${S.user.email} por ${via}, cada uno con su carta en PDF${$('#ccc').value.trim()?' y con copia a '+fillT($('#ccc').value,S.rows[l[0]],l[0]):''}.`,prev?`Atención: ${prev} de ellos ya se habían enviado antes a ese mismo destinatario con ese mismo archivo.`:'','Enviar'))return;
+  if(!await ask('¿Enviar los correos?',`Se enviarán ${l.length} correo(s) desde ${S.user.email} por ${via}, cada uno con su carta en PDF${$('#ccc').value.trim()||S.ccc?(' y con copia'+(S.ccc?` a la columna «${S.ccc}» del Excel`:'')+($('#ccc').value.trim()?(S.ccc?' y a ':' a ')+fillT($('#ccc').value,S.rows[l[0]],l[0]):'')):''}.`,prev?`Atención: ${prev} de ellos ya se habían enviado antes a ese mismo destinatario con ese mismo archivo.`:'','Enviar'))return;
   lock(true);let ok=0,stop='';const lote=Date.now().toString(36),cli=S.clients.find(c=>c.id===S.cid);
   const esp=+$('#cesp').value||0;let hechos=0;
   for(let k=0;k<l.length;k++){if(S.cancel){stop='cancel';break}hechos++;const i=l[k],r=S.rows[i],to=String(r[S.ec]||'').trim();prog(k,l.length,`Enviando ${k+1} de ${l.length} → ${to||'(vacío)'}`);
     let b,msg='',good=false;
-    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:fillT($('#ccc').value,r,i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillH($('#cbody').value,r,i),cuerpo_html:true,firma:false,firma_tipo:'ninguna',espera:esp,
+    try{b=await makePdf(i);const j=await api('/api/enviar',{method:'POST',body:JSON.stringify({para:to,cc:ccDe(i),asunto:fillT($('#csubj').value,r,i),cuerpo:fillH($('#cbody').value,r,i),cuerpo_html:true,firma:false,firma_tipo:'ninguna',espera:esp,
         archivo:fname(i),pdf_b64:await blobB64(b),cliente_id:S.cid||'',cliente:cli?.nombre||$('#cname').value||'',lote,registro:i+1})});good=j.estado==='enviado'||j.estado==='programado';msg=(j.estado==='programado'?`Sale a las ${hhmm(j.sale)}`:good?'Enviado':(j.detalle||'Error'))+(good&&j.firma&&j.firma_usada==='ninguna'?' · sin firma':'');var ent=j}
     catch(e){msg=e.data?.detalle||e.message;if(e.status===423||e.status===403||e.status===409){stop=e.message}}
     S.st.set(i,good?'sent':'err');good&&ok++;
